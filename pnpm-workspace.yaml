@@ -15,3 +15,5 @@ overrides:
   sharp@<0.35.5: ^0.35.5
   zod@>=4 <4.6.6: ^4.6.6
   "@ai-sdk/provider-utils@>=4.0.0-beta.10 <4.0.33": ^4.0.33
+  # @vercel/blob → @vercel/oidc → @vercel/cli-exec → execa still pulls <7.1.1
+  cross-spawn@<7.1.1: 7.1.2
