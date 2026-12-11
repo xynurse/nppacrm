@@ -18,7 +18,7 @@ Repo: `xynurse/nppacrm` · Prod: `nppacrm.vercel.app` · Neon: `young-cell-40419
 ---
 
 ## In progress
-Sponsor self-service PR open — waiting merge + manual `pnpm db:migrate` for **0018**.
+[PR #27](https://github.com/xynurse/nppacrm/pull/27) open — waiting merge + manual `pnpm db:migrate` for **0018**.
 
 ---
 

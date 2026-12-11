@@ -5,7 +5,7 @@
 > this file is missing the fact you need. Prefer targeted greps over full-file reads.
 
 **Last updated:** 2026-12-11 (sponsor self-service link chunk)  
-**Branch:** `cursor/sponsor-self-service-90c3` (PR open; merge → `main`)  
+**Branch:** `cursor/sponsor-self-service-90c3` ([PR #27](https://github.com/xynurse/nppacrm/pull/27); merge → `main`)  
 **Prod:** `nppacrm.vercel.app` · Repo: `xynurse/nppacrm`
 
 ---
