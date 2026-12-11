@@ -3,21 +3,26 @@
 Living roadmap. See `docs/SESSION-STATE.md` for the authoritative current
 state including in-progress work and known bugs.
 
-Latest on main: **PR #13** zip export pack + prod DB caught up (2026-11-24), on top of UX PRs #18–#25. **Prod DB: all migrations 0000–0017 applied.** Next migration: 0018.
+Latest: sponsor self-service link on branch `cursor/sponsor-self-service-90c3` (2026-12-11). **Prod DB: 0000–0017 applied; 0018 pending migrate.**
 
-**Considerations (Bonsai — not scheduled):** sponsor portal · proposal view tracking · fulfillment board handoff · intake forms · fixed automations · meeting→CRM. See AGENT-MEMORY.
+**Considerations (Bonsai — not scheduled):** proposal view tracking · fulfillment board handoff · intake forms · fixed automations · meeting→CRM. See AGENT-MEMORY.
 
 ## Open (ordered)
 
 - [x] Prod migration **0017** (event profile) — applied 2026-11-24
 - [x] Prod agents tables (**0009**) — applied 2026-11-24
+- [x] Sponsor self-service link (code) — awaiting PR merge + prod migrate **0018**
+- [ ] **(user, manual)** `pnpm db:migrate` for **0018** `sponsor_portal_links` after merge
 - [ ] **(user, manual)** Vercel: add `CRON_SECRET`; tick Production on `AI_GATEWAY_API_KEY` / `AI_MODEL_ID` / `VALYU_API_KEY` / `AI_DAILY_SPEND_CAP_USD`; redeploy
 - [ ] **(user, manual)** Rotate Neon owner password → update Vercel `DATABASE_URL*`
-- [ ] **(user)** Browser spot-check: Run playbook, Reports zip export, Agents, Event profile
+- [ ] **(user)** Browser spot-check: Generate portal link on confirmed sponsor → open `/sponsor/[token]`
 - [ ] Inbound email agent ingest (NPB-6) — blocked on mailbox/domain + provider
-- [ ] Sponsor self-service link
 - [ ] Vitest for compile / TipTap serializer / reports
 - [ ] `/companies` First Load toward 160 kB
+
+## Shipped 2026-12-11
+
+- [x] Sponsor self-service magic link (`/sponsor/[token]`) + drawer Generate/Regenerate/Revoke · mig **0018**
 
 ## Shipped 2026-11-24
 

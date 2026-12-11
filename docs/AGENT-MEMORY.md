@@ -4,8 +4,8 @@
 > `SESSION-STATE.md` / `TODO.md` / `CHANGELOG.md` / the build prompt unless
 > this file is missing the fact you need. Prefer targeted greps over full-file reads.
 
-**Last updated:** 2026-11-24 (prod migrations 0009 + 0017 applied)
-**Branch:** `main` — Claude Code handoff after UX PRs **#18–#25** (parent `7e21c6e` + this docs commit).  
+**Last updated:** 2026-12-11 (sponsor self-service link chunk)  
+**Branch:** `cursor/sponsor-self-service-90c3` (PR open; merge → `main`)  
 **Prod:** `nppacrm.vercel.app` · Repo: `xynurse/nppacrm`
 
 ---
@@ -24,20 +24,23 @@ Stack: Next 15 · Neon · Drizzle · Auth.js · Tailwind/shadcn · TanStack Tabl
 - Home IA: Today → money pulse → Watch → thin activity (funnel/tier on Reports).
 - Calendar: month grid + list; priority via CSS vars (`--priority-*`); `date-fns` only.
 - **Never** `db:migrate` / `db:seed` against prod from an agent (`.env.local` → prod Neon).
+- Sponsor portal = **tokenized magic link** only (no multi-tenant auth). Eligible: `committed` | `confirmed`.
 
 ## Shipped recently
-**2026-11-24:** PR #13 zip export pack on Reports (`lib/actions/export-pack.ts`, `fflate`) merged · prod migrations 0009 + 0017 applied via Neon MCP. Both export packs kept (Companies menu = current-view CSVs; Reports = full-event zip).
+**2026-12-11:** Sponsor self-service link — public `/sponsor/[token]` shows docs (prospectus + proposal URL), invoice/agreement/paid status, booth/reps. CRM: Generate / Regenerate / Revoke from company drawer Fulfillment. Migration **0018** `sponsor_portal_links` — **user must `pnpm db:migrate` before using links.**
+
+**2026-11-24:** PR #13 zip export pack on Reports (`lib/actions/export-pack.ts`, `fflate`) merged · prod migrations 0009 + 0017 applied via Neon MCP.
 
 **NPB-3 UX + follow-ons (2026-11-13/14, PRs #18–#25 on `main`):**
-- #18 Mayo blue theme · #19 contacts row actions · #20 Todoist calendar + priorities · #21 dashboard activity filters/collapse · #22 company size/sector filters · #23 tasks assign/kanban/timeline · #24 event profile (directors/goals/metrics, mig **0017**) · #25 Today collapse/multiselect/due date · research-notes inject on Enrich · Event switcher + prospectus upload/revise · Quick update email-parse help.
+- #18 Mayo blue · #19 contacts · #20 calendar · #21 dashboard · #22 size/sector · #23 tasks · #24 event profile (mig **0017**) · #25 Today / Enrich / prospectus / Quick update.
 
-**Also:** Email helpers + export pack (#14) · AI Gateway honor `ANTHROPIC_API_KEY` · Agents page soft-fail without `agent_schedules` · forecast/fulfillment/dupes (#11) · mobile (#10) · rollover (#9) · light Attio (#8).
+**Also:** Email helpers + export (#14) · forecast/fulfillment/dupes (#11) · mobile (#10) · rollover (#9) · light Attio (#8).
 
-**Prod DB:** **0000–0017 all applied** (2026-11-24 via Neon MCP: 0009 agents tables + 0017 event profile, recorded in `drizzle.__drizzle_migrations`, 18 rows). Next migration: 0018. Neon `nppacrm` = `young-cell-40419191`.
+**Prod DB:** **0000–0017 applied** (2026-11-24). **0018 pending** (sponsor portal links). Neon `nppacrm` = `young-cell-40419191`.
 
 ## Deferred / not built
-- **Inbound email agent ingest (NPB-6)** — needs mailbox/domain + provider (Gmail/Outlook/forward). IMAP/Resend still needs dep approval.
-- Sponsor self-service portal · vitest · gallery · Pusher presence · sequences as DB objects.
+- **Inbound email agent ingest (NPB-6)** — needs mailbox/domain + provider. IMAP/Resend needs dep approval.
+- vitest · gallery · Pusher presence · sequences as DB objects · Stripe / e-sign / time tracking / Gantt.
 - `/companies` First Load ~229 kB vs 160 target.
 - Cloud Agent has **no `SEED_ADMIN_*`** — cannot signed-in browser smoke against prod.
 
@@ -47,11 +50,11 @@ Stack: Next 15 · Neon · Drizzle · Auth.js · Tailwind/shadcn · TanStack Tabl
 | Tokens / look | `app/globals.css`, `app/layout.tsx` |
 | Shell | `components/app/{sidebar,top-bar,page-title,notification-bell}.tsx` |
 | Home | `app/(app)/page.tsx` · `components/dashboard/{today-tasks,recent-activity}.tsx` |
-| Table / drawer | `components/companies/{companies-table,company-drawer,companies-workspace,ai-tab}.tsx` |
+| Table / drawer | `components/companies/{companies-table,company-drawer,sponsor-portal-link}.tsx` |
+| Sponsor portal | `app/sponsor/[token]/` · `lib/db/queries/sponsor-portal.ts` · `lib/actions/sponsor-portal.ts` |
 | Tasks / calendar | `components/tasks/*` · `app/(app)/calendar/` |
 | Event | `app/(app)/event/page.tsx` · `components/event/*` · prospectus admin |
 | Schema | `lib/db/schema/` · `lib/db/migrations/` |
-| Email draft / NL | `components/companies/email-draft-dialog.tsx` · `components/ai/nl-update-box.tsx` |
 
 ## How to work in new chats
 1. Read **this file only** to start.
