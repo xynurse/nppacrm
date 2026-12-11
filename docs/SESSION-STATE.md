@@ -12,7 +12,7 @@
 ---
 
 ## Current git HEAD
-Feature branch `cursor/sponsor-self-service-90c3` (sponsor portal). Base `main` was `4aae377` at branch time.  
+`9389ee7` on `cursor/sponsor-self-service-90c3` — sponsor self-service magic link. Base `main` was `4aae377` at branch time.  
 Repo: `xynurse/nppacrm` · Prod: `nppacrm.vercel.app` · Neon: `young-cell-40419191`.
 
 ---
