@@ -44,7 +44,9 @@ export const edgeAuthConfig = {
       const isLoggedIn = !!auth?.user;
       const path = request.nextUrl.pathname;
       const isAuthPage = path.startsWith("/login");
-      if (isAuthPage) return true;
+      // Tokenized sponsor self-service surface (no CRM login).
+      const isSponsorPortal = path.startsWith("/sponsor/");
+      if (isAuthPage || isSponsorPortal) return true;
       return isLoggedIn;
     },
   },

@@ -127,6 +127,13 @@
       "when": 1794618000000,
       "tag": "0017_event_profile_details",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1794788400000,
+      "tag": "0018_sponsor_portal_links",
+      "breakpoints": true
     }
   ]
 }

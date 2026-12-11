@@ -37,6 +37,7 @@ import type { RichDoc } from "@/lib/tiptap/types";
 import { formatCurrency, formatRelativeDate } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import { StatusCell } from "./status-cell";
+import { SponsorPortalLinkControls } from "./sponsor-portal-link";
 
 export type { DrawerData };
 
@@ -886,6 +887,14 @@ function OverviewTab({
               />
             }
           />
+          <div className="pt-2">
+            <SponsorPortalLinkControls
+              eventCompanyId={row.id}
+              eligible={
+                row.status === "confirmed" || row.status === "committed"
+              }
+            />
+          </div>
         </Section>
       )}
 
