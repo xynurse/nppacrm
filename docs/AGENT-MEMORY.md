@@ -4,8 +4,8 @@
 > `SESSION-STATE.md` / `TODO.md` / `CHANGELOG.md` / the build prompt unless
 > this file is missing the fact you need. Prefer targeted greps over full-file reads.
 
-**Last updated:** 2026-12-11 (sponsor self-service link chunk)  
-**Branch:** `cursor/sponsor-self-service-90c3` ([PR #27](https://github.com/xynurse/nppacrm/pull/27); merge → `main`)  
+**Last updated:** 2026-12-25 (sponsor portal hardened, merged, mig 0018 on prod)  
+**Branch:** `main`  
 **Prod:** `nppacrm.vercel.app` · Repo: `xynurse/nppacrm`
 
 ---
@@ -24,10 +24,10 @@ Stack: Next 15 · Neon · Drizzle · Auth.js · Tailwind/shadcn · TanStack Tabl
 - Home IA: Today → money pulse → Watch → thin activity (funnel/tier on Reports).
 - Calendar: month grid + list; priority via CSS vars (`--priority-*`); `date-fns` only.
 - **Never** `db:migrate` / `db:seed` against prod from an agent (`.env.local` → prod Neon).
-- Sponsor portal = **tokenized magic link** only (no multi-tenant auth). Eligible: `committed` | `confirmed`.
+- Sponsor portal = **tokenized magic link** only (no multi-tenant auth). Eligible: `committed` | `confirmed`. Create/regenerate/revoke is admin-only.
 
 ## Shipped recently
-**2026-12-11:** Sponsor self-service link — public `/sponsor/[token]` shows docs (prospectus + proposal URL), invoice/agreement/paid status, booth/reps. CRM: Generate / Regenerate / Revoke from company drawer Fulfillment. Migration **0018** `sponsor_portal_links` — **user must `pnpm db:migrate` before using links.**
+**2026-12-11:** Sponsor self-service link — public `/sponsor/[token]` shows docs (prospectus + proposal URL), invoice/agreement/paid status, booth/reps. CRM: Generate / Regenerate / Revoke from company drawer Fulfillment. Migration **0018** `sponsor_portal_links` — applied to prod 2026-12-25.
 
 **2026-11-24:** PR #13 zip export pack on Reports (`lib/actions/export-pack.ts`, `fflate`) merged · prod migrations 0009 + 0017 applied via Neon MCP.
 
@@ -36,7 +36,7 @@ Stack: Next 15 · Neon · Drizzle · Auth.js · Tailwind/shadcn · TanStack Tabl
 
 **Also:** Email helpers + export (#14) · forecast/fulfillment/dupes (#11) · mobile (#10) · rollover (#9) · light Attio (#8).
 
-**Prod DB:** **0000–0017 applied** (2026-11-24). **0018 pending** (sponsor portal links). Neon `nppacrm` = `young-cell-40419191`.
+**Prod DB:** **0000–0018 applied** (0018 on 2026-12-25). Next migration: 0019. Neon `nppacrm` = `young-cell-40419191`.
 
 ## Deferred / not built
 - **Inbound email agent ingest (NPB-6)** — needs mailbox/domain + provider. IMAP/Resend needs dep approval.

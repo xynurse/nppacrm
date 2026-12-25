@@ -3,9 +3,10 @@
 import { randomBytes } from "node:crypto";
 import { and, eq, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { requireSession } from "@/lib/auth";
-import { recordAudit } from "@/lib/audit";
+import { requireAdmin } from "@/lib/auth";
+import { auditInsert, auditRows } from "@/lib/audit";
 import { db } from "@/lib/db";
+import { runAtomic } from "@/lib/db/batch";
 import { eventCompanies, sponsorPortalLinks } from "@/lib/db/schema";
 import {
   getActivePortalLinkMeta,
@@ -18,11 +19,7 @@ type ActionResult<T = unknown> =
   | ({ ok: true } & T)
   | { ok: false; error: string };
 
-function mintRawToken(): string {
-  return randomBytes(24).toString("base64url");
-}
-
-async function loadEligibleEventCompany(eventCompanyId: string) {
+async function loadEventCompany(eventCompanyId: string) {
   const [row] = await db
     .select({
       id: eventCompanies.id,
@@ -52,7 +49,7 @@ export async function getSponsorPortalLinkStatus(
     } | null;
   }>
 > {
-  await requireSession();
+  await requireAdmin();
   const parsed = eventCompanyIdSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, error: "Invalid input" };
 
@@ -69,24 +66,85 @@ export async function getSponsorPortalLinkStatus(
   };
 }
 
-export async function createSponsorPortalLink(
+type MintedLink = { path: string; tokenPrefix: string; createdAt: string };
+
+/** Mint a link, revoking `replacing` in the same transaction so a failed
+ * insert can't leave the sponsor without a working link. */
+async function mintLink(
+  userId: string,
+  ec: { id: string; eventId: string },
+  replacing: { id: string } | null,
+): Promise<MintedLink> {
+  const token = randomBytes(24).toString("base64url");
+  const tokenPrefix = token.slice(0, 8);
+  const id = crypto.randomUUID();
+  const now = new Date();
+
+  const audit = await auditRows([
+    ...(replacing
+      ? [
+          {
+            userId,
+            eventId: ec.eventId,
+            action: "sponsorPortal.revoke",
+            entityType: "sponsorPortalLink",
+            entityId: replacing.id,
+            changes: { reason: "regenerate", eventCompanyId: ec.id },
+          },
+        ]
+      : []),
+    {
+      userId,
+      eventId: ec.eventId,
+      action: "sponsorPortal.create",
+      entityType: "sponsorPortalLink",
+      entityId: id,
+      changes: {
+        eventCompanyId: ec.id,
+        tokenPrefix,
+        ...(replacing ? { regenerated: true } : {}),
+      },
+    },
+  ]);
+
+  await runAtomic([
+    replacing
+      ? db
+          .update(sponsorPortalLinks)
+          .set({ revokedAt: now, deletedAt: now })
+          .where(eq(sponsorPortalLinks.id, replacing.id))
+      : null,
+    db.insert(sponsorPortalLinks).values({
+      id,
+      eventCompanyId: ec.id,
+      tokenHash: hashPortalToken(token),
+      tokenPrefix,
+      createdBy: userId,
+      createdAt: now,
+    }),
+    auditInsert(audit),
+  ]);
+
+  revalidatePath("/companies");
+  revalidatePath("/fulfillment");
+  return {
+    path: `/sponsor/${token}`,
+    tokenPrefix,
+    createdAt: now.toISOString(),
+  };
+}
+
+async function createOrReplace(
   raw: unknown,
-): Promise<
-  ActionResult<{
-    path: string;
-    tokenPrefix: string;
-    createdAt: string;
-  }>
-> {
-  const session = await requireSession();
+  mode: "create" | "regenerate",
+): Promise<ActionResult<MintedLink>> {
+  const session = await requireAdmin();
   const parsed = eventCompanyIdSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, error: "Invalid input" };
 
-  const ec = await loadEligibleEventCompany(parsed.data.eventCompanyId);
+  const ec = await loadEventCompany(parsed.data.eventCompanyId);
   if (!ec) return { ok: false, error: "Prospect not found" };
-  if (
-    !(PORTAL_ELIGIBLE_STATUSES as readonly string[]).includes(ec.status)
-  ) {
+  if (!(PORTAL_ELIGIBLE_STATUSES as readonly string[]).includes(ec.status)) {
     return {
       ok: false,
       error: "Portal links are only for committed or confirmed sponsors.",
@@ -94,146 +152,39 @@ export async function createSponsorPortalLink(
   }
 
   const existing = await getActivePortalLinkMeta(ec.id);
-  if (existing) {
+  if (existing && mode === "create") {
     return {
       ok: false,
       error: "A portal link already exists. Revoke or regenerate it.",
     };
   }
 
-  const token = mintRawToken();
-  const id = crypto.randomUUID();
-  const now = new Date();
-
-  await db.insert(sponsorPortalLinks).values({
-    id,
-    eventCompanyId: ec.id,
-    tokenHash: hashPortalToken(token),
-    tokenPrefix: token.slice(0, 8),
-    createdBy: session.user.id,
-    createdAt: now,
-  });
-
-  await recordAudit({
-    userId: session.user.id,
-    eventId: ec.eventId,
-    action: "sponsorPortal.create",
-    entityType: "sponsorPortalLink",
-    entityId: id,
-    changes: {
-      eventCompanyId: ec.id,
-      tokenPrefix: token.slice(0, 8),
-    },
-  });
-
-  revalidatePath("/companies");
-  revalidatePath("/fulfillment");
-  return {
-    ok: true,
-    path: `/sponsor/${token}`,
-    tokenPrefix: token.slice(0, 8),
-    createdAt: now.toISOString(),
-  };
+  return { ok: true, ...(await mintLink(session.user.id, ec, existing)) };
 }
 
-export async function regenerateSponsorPortalLink(
-  raw: unknown,
-): Promise<
-  ActionResult<{
-    path: string;
-    tokenPrefix: string;
-    createdAt: string;
-  }>
-> {
-  const session = await requireSession();
-  const parsed = eventCompanyIdSchema.safeParse(raw);
-  if (!parsed.success) return { ok: false, error: "Invalid input" };
+export async function createSponsorPortalLink(raw: unknown) {
+  return createOrReplace(raw, "create");
+}
 
-  const ec = await loadEligibleEventCompany(parsed.data.eventCompanyId);
-  if (!ec) return { ok: false, error: "Prospect not found" };
-  if (
-    !(PORTAL_ELIGIBLE_STATUSES as readonly string[]).includes(ec.status)
-  ) {
-    return {
-      ok: false,
-      error: "Portal links are only for committed or confirmed sponsors.",
-    };
-  }
-
-  const existing = await getActivePortalLinkMeta(ec.id);
-  const now = new Date();
-
-  if (existing) {
-    await db
-      .update(sponsorPortalLinks)
-      .set({ revokedAt: now, deletedAt: now })
-      .where(eq(sponsorPortalLinks.id, existing.id));
-
-    await recordAudit({
-      userId: session.user.id,
-      eventId: ec.eventId,
-      action: "sponsorPortal.revoke",
-      entityType: "sponsorPortalLink",
-      entityId: existing.id,
-      changes: { reason: "regenerate", eventCompanyId: ec.id },
-    });
-  }
-
-  const token = mintRawToken();
-  const id = crypto.randomUUID();
-
-  await db.insert(sponsorPortalLinks).values({
-    id,
-    eventCompanyId: ec.id,
-    tokenHash: hashPortalToken(token),
-    tokenPrefix: token.slice(0, 8),
-    createdBy: session.user.id,
-    createdAt: now,
-  });
-
-  await recordAudit({
-    userId: session.user.id,
-    eventId: ec.eventId,
-    action: "sponsorPortal.create",
-    entityType: "sponsorPortalLink",
-    entityId: id,
-    changes: {
-      eventCompanyId: ec.id,
-      tokenPrefix: token.slice(0, 8),
-      regenerated: true,
-    },
-  });
-
-  revalidatePath("/companies");
-  revalidatePath("/fulfillment");
-  return {
-    ok: true,
-    path: `/sponsor/${token}`,
-    tokenPrefix: token.slice(0, 8),
-    createdAt: now.toISOString(),
-  };
+export async function regenerateSponsorPortalLink(raw: unknown) {
+  return createOrReplace(raw, "regenerate");
 }
 
 export async function revokeSponsorPortalLink(
   raw: unknown,
 ): Promise<ActionResult> {
-  const session = await requireSession();
+  const session = await requireAdmin();
   const parsed = eventCompanyIdSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, error: "Invalid input" };
 
-  const ec = await loadEligibleEventCompany(parsed.data.eventCompanyId);
+  const ec = await loadEventCompany(parsed.data.eventCompanyId);
   if (!ec) return { ok: false, error: "Prospect not found" };
 
   const existing = await getActivePortalLinkMeta(ec.id);
   if (!existing) return { ok: false, error: "No active portal link" };
 
   const now = new Date();
-  await db
-    .update(sponsorPortalLinks)
-    .set({ revokedAt: now, deletedAt: now })
-    .where(eq(sponsorPortalLinks.id, existing.id));
-
-  await recordAudit({
+  const audit = await auditRows({
     userId: session.user.id,
     eventId: ec.eventId,
     action: "sponsorPortal.revoke",
@@ -241,6 +192,13 @@ export async function revokeSponsorPortalLink(
     entityId: existing.id,
     changes: { eventCompanyId: ec.id },
   });
+  await runAtomic([
+    db
+      .update(sponsorPortalLinks)
+      .set({ revokedAt: now, deletedAt: now })
+      .where(eq(sponsorPortalLinks.id, existing.id)),
+    auditInsert(audit),
+  ]);
 
   revalidatePath("/companies");
   revalidatePath("/fulfillment");

@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { SponsorPortalEmpty, SponsorPortalViewPanel } from "@/components/sponsor/portal-view";
 import {
   getSponsorPortalByToken,
@@ -32,8 +33,8 @@ export default async function SponsorPortalPage({ params }: Props) {
     );
   }
 
-  // Best-effort access stamp; ignore failures so the page still renders.
-  void touchPortalLinkAccess(data.linkId).catch(() => undefined);
+  // Best-effort access stamp. `after` keeps the function alive until it lands.
+  after(() => touchPortalLinkAccess(data.linkId).catch(() => undefined));
 
   return <SponsorPortalViewPanel data={data} />;
 }

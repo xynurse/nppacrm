@@ -492,6 +492,7 @@ function DrawerContent({
             tiers={tiers}
             update={update}
             fieldDefinitions={fieldDefinitions}
+            isAdmin={isAdmin}
           />
         ) : tab === "contacts" ? (
           <ContactsTab
@@ -582,6 +583,7 @@ function OverviewTab({
   tiers,
   update,
   fieldDefinitions,
+  isAdmin,
 }: {
   row: EventCompanyRow;
   owners: PersonOption[];
@@ -591,6 +593,7 @@ function OverviewTab({
     value: EventCompanyRow[K],
   ) => void;
   fieldDefinitions: CustomFieldDefinition[];
+  isAdmin: boolean;
 }) {
   return (
     <>
@@ -891,7 +894,8 @@ function OverviewTab({
             <SponsorPortalLinkControls
               eventCompanyId={row.id}
               eligible={
-                row.status === "confirmed" || row.status === "committed"
+                isAdmin &&
+                (row.status === "confirmed" || row.status === "committed")
               }
             />
           </div>

@@ -7,24 +7,23 @@
 ---
 
 ## Last updated
-2026-12-11 (America/Chicago) — **Sponsor self-service link** chunk on `cursor/sponsor-self-service-90c3` (PR). Migration **0018** committed; not applied to prod yet.
+2026-12-25 — **Sponsor portal shipped:** PR #27 hardened and merged to `main`; migration **0018** applied to prod via Neon MCP.
 
 ---
 
 ## Current git HEAD
-`9389ee7` on `cursor/sponsor-self-service-90c3` — sponsor self-service magic link. Base `main` was `4aae377` at branch time.  
-Repo: `xynurse/nppacrm` · Prod: `nppacrm.vercel.app` · Neon: `young-cell-40419191`.
+`main` = "chunk: harden sponsor portal" (on top of PR #27, `abb2344`), plus any docs commit after it.  
+Repo: `xynurse/nppacrm` · Prod: `nppacrm.vercel.app` (auto-deploys `main`) · Neon: `young-cell-40419191`.
 
 ---
 
 ## In progress
-[PR #27](https://github.com/xynurse/nppacrm/pull/27) open — waiting merge + manual `pnpm db:migrate` for **0018**.
+Nothing. All work merged to `main`.
 
 ---
 
 ## Known bugs / gaps
-- **Migration 0018 not applied to prod** — portal link create/open will fail until `pnpm db:migrate`.
-- **Not browser-verified** this chunk (Cloud Agent has no signed-in smoke). After migrate: open a confirmed company drawer → Generate link → open `/sponsor/…` incognito.
+- **Portal verified in a browser against a local Postgres, not on prod.** Prod check: confirmed company drawer → Generate link → open in a private window.
 - **Inbound email ingest not built (NPB-6)** — blocked on mailbox/domain + provider choice.
 - **Cloud Agent cannot signed-in smoke** — no `SEED_ADMIN_*` / `.env.local` login.
 - **`/companies` First Load** ~229 kB vs 160 kB target.
@@ -37,7 +36,7 @@ Repo: `xynurse/nppacrm` · Prod: `nppacrm.vercel.app` · Neon: `young-cell-40419
 - Light-only Attio/Twenty shell; Claude Code primary; commit + push `main` after green; **never** `db:migrate` / `db:seed` against prod from agents.
 - Rich text = additive `*_doc` + plain-text mirror.
 - BOUNCED / DEFERRED = tags, not pipeline statuses.
-- Sponsor portal = opaque token URL (`/sponsor/[token]`); store **SHA-256 only**; eligible statuses `committed` | `confirmed`; no multi-tenant auth product.
+- Sponsor portal = opaque token URL (`/sponsor/[token]`); store **SHA-256 only**; eligible statuses `committed` | `confirmed`; no multi-tenant auth product. Create / regenerate / revoke is **admin-only** (links share data outside the team). Proposal URLs must be http(s).
 - Email ingest = future product; Quick update documents paste-to-parse until then.
 - Prod migrations may be applied by Claude **through the Neon MCP only when the user explicitly asks**.
 - Keep both export packs (user chose "merge 13").
@@ -49,7 +48,7 @@ Repo: `xynurse/nppacrm` · Prod: `nppacrm.vercel.app` · Neon: `young-cell-40419
 Work one chunk per session. Prefer browser verify on a machine with login before starting net-new UI.
 
 ### 0. (User, manual — not Claude)
-1. Merge sponsor self-service PR · run `pnpm db:migrate` for **0018** on prod · spot-check Generate link → `/sponsor/[token]`.
+1. Spot-check on prod: Generate link → `/sponsor/[token]`.
 2. Vercel → Environment Variables: add `CRON_SECRET`; tick Production on AI keys; redeploy.
 3. Rotate Neon owner password → update `DATABASE_URL` / `DATABASE_URL_UNPOOLED` in Vercel + `.env.local`.
 
@@ -72,11 +71,13 @@ Proposal view tracking · fulfillment handoff · intake forms · fixed automatio
 | Through | Status |
 |---|---|
 | 0000–0017 | ✅ applied (2026-11-24) |
-| 0018 `sponsor_portal_links` | ❌ not applied — needs manual `pnpm db:migrate` |
+| 0018 `sponsor_portal_links` | ✅ applied (2026-12-25, Neon MCP) |
 
 ---
 
 ## Useful commands
+
+Signed-in browser checks work in a cloud session without prod: start the bundled Postgres 16, apply `lib/db/migrations/*.sql` with `psql`, insert a user with a bcrypt hash, and preload (`NODE_OPTIONS=--require`) a small script that answers the Neon driver's `https://api.<host>/sql` fetch calls from local Postgres.
 
 ```bash
 pnpm typecheck && pnpm lint && pnpm build:offline   # cloud green build

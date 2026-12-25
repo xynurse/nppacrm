@@ -158,6 +158,7 @@ const proposalSchema = z.object({
     .string()
     .trim()
     .url("Provide a valid URL to the proposal")
+    .regex(/^https?:\/\//iu, "Proposal link must start with http:// or https://")
     .max(2000),
   proposalValidUntil: z
     .string()

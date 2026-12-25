@@ -29,6 +29,7 @@ export function SponsorPortalLinkControls({
 }: Props) {
   const [pending, startTransition] = useTransition();
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [link, setLink] = useState<LinkMeta | null>(null);
   const [freshUrl, setFreshUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -42,14 +43,23 @@ export function SponsorPortalLinkControls({
     }
     let cancelled = false;
     setLoading(true);
-    void getSponsorPortalLinkStatus({ eventCompanyId }).then((res) => {
+    setLoadFailed(false);
+    setLink(null);
+    setFreshUrl(null);
+    setError(null);
+    getSponsorPortalLinkStatus({ eventCompanyId }).then((res) => {
       if (cancelled) return;
       if (!res.ok) {
         setError(res.error);
-        setLoading(false);
-        return;
+        setLoadFailed(true);
+      } else {
+        setLink(res.link);
       }
-      setLink(res.link);
+      setLoading(false);
+    }).catch(() => {
+      if (cancelled) return;
+      setError("Could not load the portal link. Close and reopen to retry.");
+      setLoadFailed(true);
       setLoading(false);
     });
     return () => {
@@ -73,8 +83,18 @@ export function SponsorPortalLinkControls({
     setCopied(false);
   };
 
-  const onCreate = () => {
+  const run = (action: () => Promise<void>) => {
     startTransition(async () => {
+      try {
+        await action();
+      } catch {
+        setError("Something went wrong. Please try again.");
+      }
+    });
+  };
+
+  const onCreate = () => {
+    run(async () => {
       const res = await createSponsorPortalLink({ eventCompanyId });
       if (!res.ok) {
         setError(res.error);
@@ -92,7 +112,7 @@ export function SponsorPortalLinkControls({
     ) {
       return;
     }
-    startTransition(async () => {
+    run(async () => {
       const res = await regenerateSponsorPortalLink({ eventCompanyId });
       if (!res.ok) {
         setError(res.error);
@@ -104,7 +124,7 @@ export function SponsorPortalLinkControls({
 
   const onRevoke = () => {
     if (!window.confirm("Revoke this sponsor portal link?")) return;
-    startTransition(async () => {
+    run(async () => {
       const res = await revokeSponsorPortalLink({ eventCompanyId });
       if (!res.ok) {
         setError(res.error);
@@ -200,7 +220,7 @@ export function SponsorPortalLinkControls({
             </Button>
           </div>
         </div>
-      ) : (
+      ) : loadFailed ? null : (
         <Button
           type="button"
           size="sm"

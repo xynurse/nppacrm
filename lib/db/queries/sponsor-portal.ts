@@ -152,7 +152,11 @@ export async function getSponsorPortalByToken(
     paidAt: row.paidAt,
     boothNumber: row.boothNumber,
     repNames: row.repNames,
-    proposalUrl: row.proposalUrl,
+    // Rendered as a public href; older rows predate the http(s)-only check.
+    proposalUrl:
+      row.proposalUrl && /^https?:\/\//i.test(row.proposalUrl)
+        ? row.proposalUrl
+        : null,
     prospectus: prospectus
       ? {
           fileName: prospectus.fileName,

@@ -2,8 +2,8 @@
 
 ## Active build (committed to main)
 
-### Sponsor self-service link _(2026-12-11)_
-Confirmed/committed sponsors get a tokenized portal at `/sponsor/[token]` (no CRM login): event + tier/amount, agreement/invoice/paid status, booth/reps, prospectus + proposal docs. Staff mint/revoke from the company drawer Fulfillment section. Tokens stored as SHA-256 only. Migration **0018** `sponsor_portal_links` — apply with `pnpm db:migrate` before use.
+### Sponsor self-service link _(built 2026-12-11, shipped 2026-12-25, PR #27)_
+Confirmed/committed sponsors get a tokenized portal at `/sponsor/[token]` (no CRM login): event + tier/amount, agreement/invoice/paid status, booth/reps, prospectus + proposal docs. Staff mint/revoke from the company drawer Fulfillment section. Tokens stored as SHA-256 only. Migration **0018** `sponsor_portal_links` — applied to prod 2026-12-25. Hardened before release: link management is admin-only, regenerate swaps links in one transaction with its audit rows, the drawer shows an error instead of loading forever, the last-opened stamp uses `after()`, and proposal links must be http(s).
 
 ### Export pack zip on Reports _(2026-11-24, merged PR #13)_
 Reports → **Download export pack** builds one `.zip` for the active event: `sponsors.csv`, `contacts.csv`, `pipeline-history.csv` (from `eventCompany.move_status` audit rows), `interactions.csv`, `tasks.csv`, `fulfillment.csv`, every report CSV under `reports/`, and a `README.txt` with row counts. UTF-8 BOM for Excel, formula-guarded via `escapeCsv`, audited as `event.export_pack`. Adds `fflate`. Complements the 3-CSV current-view pack in the Companies Export menu (PR #14). No migration.
