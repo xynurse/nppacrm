@@ -68,8 +68,8 @@ export function NlUpdateBox() {
       {helpOpen ? (
         <div className="mt-2 space-y-1.5 rounded-lg border border-zinc-200/80 bg-white/70 px-3 py-2 text-[11px] leading-relaxed text-zinc-600 dark:border-zinc-700 dark:bg-zinc-950/50 dark:text-zinc-400">
           <p>
-            There is no inbox sync yet. Copy the email (or thread) from your mail
-            client and paste it above, then hit Parse.
+            Admins can connect Gmail under Admin → Email inbox. For anything
+            else, copy the email (or thread) and paste it above, then hit Parse.
           </p>
           <ol className="list-decimal space-y-1 pl-4">
             <li>
@@ -93,7 +93,7 @@ export function NlUpdateBox() {
             <strong className="font-medium text-zinc-700 dark:text-zinc-200">
               Draft email
             </strong>{" "}
-            on a company drawer. Full IMAP/inbox ingest is still on the backlog.
+            on a company drawer.
           </p>
         </div>
       ) : null}

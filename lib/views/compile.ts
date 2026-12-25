@@ -385,10 +385,9 @@ export function compileFilter(
   if (parts.length === 0) return null;
   if (parts.length === 1) return parts[0]!;
   if (ast.op === "or") {
-    return parts.reduce<SQL>(
-      (acc, cur, i) => (i === 0 ? cur : sql`${acc} OR ${cur}`),
-      parts[0]!,
-    );
+    // Parenthesized: the caller ANDs this with event and soft-delete scoping,
+    // and drizzle's `and()` does not wrap raw SQL operands.
+    return sql`(${sql.join(parts, sql` OR `)})`;
   }
   return parts.reduce<SQL>(
     (acc, cur, i) => (i === 0 ? cur : sql`${acc} AND ${cur}`),

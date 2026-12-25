@@ -46,7 +46,11 @@ export const edgeAuthConfig = {
       const isAuthPage = path.startsWith("/login");
       // Tokenized sponsor self-service surface (no CRM login).
       const isSponsorPortal = path.startsWith("/sponsor/");
-      if (isAuthPage || isSponsorPortal) return true;
+      // Machine callers with their own bearer-token check in the route. Without
+      // this, Vercel Cron and the Gmail sync get redirected to /login.
+      const isTokenApi =
+        path.startsWith("/api/cron/") || path === "/api/email/ingest";
+      if (isAuthPage || isSponsorPortal || isTokenApi) return true;
       return isLoggedIn;
     },
   },

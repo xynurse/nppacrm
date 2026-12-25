@@ -134,6 +134,13 @@
       "when": 1794788400000,
       "tag": "0018_sponsor_portal_links",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798230000000,
+      "tag": "0019_email_inbox",
+      "breakpoints": true
     }
   ]
 }

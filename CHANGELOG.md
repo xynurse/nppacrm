@@ -2,6 +2,12 @@
 
 ## Active build (committed to main)
 
+### Gmail inbox, unit tests, two bug fixes _(2026-12-25)_
+- **Email inbox (NPB-6)** at Admin → Email inbox. An admin connects their own Gmail with a generated Google Apps Script (read-only scope, no OAuth app, no new runtime dependency). Every 15 minutes it asks the CRM for contact addresses on active events and pushes only matching messages to `POST /api/email/ingest`; the server re-checks each address exactly. Emails wait in a queue only the mailbox owner can see: Log (copies to the company timeline), Log + suggest updates (opens Quick update), or Dismiss (erases the stored text). Migration **0019** (`email_connections`, `inbox_emails`) — **not applied to prod yet**; the page says so until it is.
+- **Vitest** added: `pnpm test:unit`, runs in CI. Covers filter compile, TipTap serializer, CSV/dates/mailto, email matching, and the generated Apps Script.
+- **Fixed:** OR filters on Companies were not parenthesized, so they could return rows from other events and soft-deleted rows.
+- **Fixed:** middleware redirected `/api/cron/*` to `/login`, so Discovery and Watch crons never ran. They still need `CRON_SECRET` in Vercel.
+
 ### Sponsor self-service link _(built 2026-12-11, shipped 2026-12-25, PR #27)_
 Confirmed/committed sponsors get a tokenized portal at `/sponsor/[token]` (no CRM login): event + tier/amount, agreement/invoice/paid status, booth/reps, prospectus + proposal docs. Staff mint/revoke from the company drawer Fulfillment section. Tokens stored as SHA-256 only. Migration **0018** `sponsor_portal_links` — applied to prod 2026-12-25. Hardened before release: link management is admin-only, regenerate swaps links in one transaction with its audit rows, the drawer shows an error instead of loading forever, the last-opened stamp uses `after()`, and proposal links must be http(s).
 

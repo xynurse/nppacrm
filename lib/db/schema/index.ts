@@ -19,3 +19,4 @@ export * from "./agents";
 export * from "./notifications";
 export * from "./login-attempts";
 export * from "./sponsor-portal";
+export * from "./email-inbox";

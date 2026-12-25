@@ -8,6 +8,7 @@ import {
   ClipboardCheck,
   GitMerge,
   History,
+  Inbox,
   KanbanSquare,
   LayoutDashboard,
   Search,
@@ -40,6 +41,7 @@ export const mainNav: NavItem[] = [
 ];
 
 export const adminNav: NavItem[] = [
+  { href: "/admin/inbox", label: "Email inbox", Icon: Inbox },
   { href: "/admin/events", label: "Events", Icon: Settings },
   { href: "/admin/duplicates", label: "Duplicates", Icon: GitMerge },
   { href: "/admin/users", label: "Users", Icon: Users },

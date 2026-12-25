@@ -23,7 +23,7 @@ References: Attio, Twenty, Linear, Notion.
 - TipTap for rich text
 - Pusher Channels for real-time (gated on REALTIME_ENABLED)
 - Vercel Blob for files
-- sonner for toasts
+- Toasts: none installed (sonner was planned); show inline status messages
 - Framer Motion for transitions
 
 ## Conventions
@@ -86,6 +86,7 @@ Also update `TODO.md` to mark completed chunks and `CHANGELOG.md` to add an entr
 - `pnpm db:generate` — generate Drizzle migration
 - `pnpm db:migrate` — apply migrations (**user runs this manually** — blocked for Claude, see below)
 - `pnpm db:seed` — seed first admin + defaults (**user runs manually**)
+- `pnpm test:unit` — Vitest unit tests (`tests/unit/`), no DB needed; also runs in CI
 - `pnpm test` — Playwright e2e
 
 ## Claude Code setup (`.claude/`)

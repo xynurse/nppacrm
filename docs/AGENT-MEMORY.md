@@ -4,7 +4,7 @@
 > `SESSION-STATE.md` / `TODO.md` / `CHANGELOG.md` / the build prompt unless
 > this file is missing the fact you need. Prefer targeted greps over full-file reads.
 
-**Last updated:** 2026-12-25 (sponsor portal hardened, merged, mig 0018 on prod)  
+**Last updated:** 2026-12-25 (portal live; Gmail inbox + Vitest shipped; **mig 0019 pending on prod**)  
 **Branch:** `main`  
 **Prod:** `nppacrm.vercel.app` · Repo: `xynurse/nppacrm`
 
@@ -27,6 +27,8 @@ Stack: Next 15 · Neon · Drizzle · Auth.js · Tailwind/shadcn · TanStack Tabl
 - Sponsor portal = **tokenized magic link** only (no multi-tenant auth). Eligible: `committed` | `confirmed`. Create/regenerate/revoke is admin-only.
 
 ## Shipped recently
+**2026-12-25:** Gmail inbox (`/admin/inbox`, `lib/email/*`, `app/api/email/ingest`) via per-admin Apps Script, private queue until logged · Vitest `pnpm test:unit` · OR-filter scoping fix · cron middleware fix. Migration **0019** still needs a manual `pnpm db:migrate`.
+
 **2026-12-11:** Sponsor self-service link — public `/sponsor/[token]` shows docs (prospectus + proposal URL), invoice/agreement/paid status, booth/reps. CRM: Generate / Regenerate / Revoke from company drawer Fulfillment. Migration **0018** `sponsor_portal_links` — applied to prod 2026-12-25.
 
 **2026-11-24:** PR #13 zip export pack on Reports (`lib/actions/export-pack.ts`, `fflate`) merged · prod migrations 0009 + 0017 applied via Neon MCP.
@@ -36,11 +38,10 @@ Stack: Next 15 · Neon · Drizzle · Auth.js · Tailwind/shadcn · TanStack Tabl
 
 **Also:** Email helpers + export (#14) · forecast/fulfillment/dupes (#11) · mobile (#10) · rollover (#9) · light Attio (#8).
 
-**Prod DB:** **0000–0018 applied** (0018 on 2026-12-25). Next migration: 0019. Neon `nppacrm` = `young-cell-40419191`.
+**Prod DB:** **0000–0018 applied** (0018 on 2026-12-25). **0019 pending.** Next: 0020. Neon `nppacrm` = `young-cell-40419191`.
 
 ## Deferred / not built
-- **Inbound email agent ingest (NPB-6)** — needs mailbox/domain + provider. IMAP/Resend needs dep approval.
-- vitest · gallery · Pusher presence · sequences as DB objects · Stripe / e-sign / time tracking / Gantt.
+- gallery · Pusher presence · sequences as DB objects · Stripe / e-sign / time tracking / Gantt.
 - `/companies` First Load ~229 kB vs 160 target.
 - Cloud Agent has **no `SEED_ADMIN_*`** — cannot signed-in browser smoke against prod.
 
@@ -61,7 +62,7 @@ Stack: Next 15 · Neon · Drizzle · Auth.js · Tailwind/shadcn · TanStack Tabl
 2. For one feature: ≤3 related files via Grep/Glob.
 3. One chunk per session; plan if >2–3 files.
 4. After ship: update Last updated / Shipped / Deferred here, then SESSION-STATE / TODO / CHANGELOG + push.
-5. Green build in cloud: `pnpm typecheck && pnpm lint && pnpm build:offline`.
+5. Green build in cloud: `pnpm typecheck && pnpm lint && pnpm test:unit && pnpm build:offline`.
 
 ## User preference on roadmap order
 When optimizing use/UI: **Phase 2 (look) → 3 (features) → 4 (ambition) → 1 (daily unlock)**.
