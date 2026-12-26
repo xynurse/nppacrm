@@ -2,8 +2,8 @@ import type { FilterFieldType, FilterOperator } from "./types";
 import {
   PROSPECT_PRIORITY_VALUES,
   PROSPECT_STATUS_VALUES,
-  type CustomFieldType,
-} from "@/lib/db/schema";
+} from "@/lib/prospect-options";
+import type { CustomFieldType } from "@/lib/db/schema";
 import { PROSPECT_STATUS_LABELS } from "@/components/companies/status-badge";
 
 export type FieldOption = { value: string; label: string };

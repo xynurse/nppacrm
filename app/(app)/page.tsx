@@ -1,3 +1,4 @@
+import type { Route } from "next";
 import Link from "next/link";
 import { Flame } from "lucide-react";
 import { requireSession } from "@/lib/auth";
@@ -31,7 +32,7 @@ const ACTIVE_STATUSES = [
 ];
 
 /** Build a /companies link pre-filtered with the given conditions. */
-function companiesHref(conditions: FilterCondition[]): string {
+function companiesHref(conditions: FilterCondition[]): Route {
   return `/companies?f=${encodeToParam({ op: "and", conditions })}`;
 }
 
@@ -91,7 +92,7 @@ export default async function DashboardPage() {
     session.user.email?.split("@")[0] ??
     "there";
 
-  const alertLinks: { href: string; label: string }[] = [];
+  const alertLinks: { href: Route; label: string }[] = [];
   if (stalled.length > 0) {
     alertLinks.push({
       href: STALLED_HREF,
@@ -257,7 +258,7 @@ function PulseStat({
   label: string;
   value: string;
   hint?: string;
-  href: string;
+  href: Route;
 }) {
   return (
     <Link href={href} className="group block space-y-1">
@@ -283,11 +284,11 @@ function WatchList({
 }: {
   title: string;
   icon?: React.ReactNode;
-  href: string;
+  href: Route;
   empty: string;
   items: {
     id: string;
-    href: string;
+    href: Route;
     title: string;
     meta?: string | null;
     badge?: React.ReactNode;

@@ -109,9 +109,7 @@ export function decodeFromParam(param: string | null | undefined): unknown {
   }
 }
 
-export function encodeToParam(value: unknown): string {
-  return encodeURIComponent(JSON.stringify(value));
-}
+export { encodeToParam } from "./encode";
 
 export const upsertSavedViewSchema = z.object({
   id: z.uuid().optional(),

@@ -2,11 +2,11 @@ import { expect, test } from "@playwright/test";
 import { login } from "./helpers";
 
 test.describe("multi-event", () => {
-  test("event switcher renders in the top bar and exposes active events", async ({
+  test("event switcher renders in the sidebar and exposes active events", async ({
     page,
   }) => {
     await login(page);
-    const switcher = page.locator("header select").first();
+    const switcher = page.getByRole("combobox", { name: "Active event" }).first();
     await expect(switcher).toBeVisible();
 
     const optionCount = await switcher.locator("option").count();

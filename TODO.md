@@ -20,8 +20,8 @@ Latest on main: sponsor self-service link (PR #27), Gmail inbox, Vitest (2026-12
 - [ ] Prod migration **0019** (`email_connections`, `inbox_emails`)
 - [ ] **(user)** Admin → Email inbox → Connect, then run the script in Google
 - [x] Vitest (`pnpm test:unit`) — compile, serializer, helpers, email
-- [ ] Unit tests for reports helpers
-- [ ] `/companies` First Load toward 160 kB
+- [x] Unit tests for reports helpers and cell validation
+- [x] `/companies` First Load 229 → 144 kB (target 160 kB)
 
 ## Shipped 2026-12-11
 
@@ -83,7 +83,7 @@ Latest on main: sponsor self-service link (PR #27), Gmail inbox, Vitest (2026-12
 
 - [x] **Pass 1 — dead code (low risk) — done in Chunk 3:** delete unused `components/app/event-switcher.tsx`, `components/app/user-menu.tsx`, `components/cells/checkbox-cell.tsx`; drop deps `@dnd-kit/sortable`, `@dnd-kit/utilities`, `@types/pdf-parse`; prune ~38 unused exports (knip); wrap `listActiveEvents` in React `cache()`
 - [x] **Pass 2 — performance:** drawer data split + shallow record; drop `companyNotesDoc` from lists; single-statement `bulkRemoveTag`; cron `maxDuration` + concurrency + spend cap; edge middleware. (Days-in-stage was already fixed in Chunk 2.)
-- [ ] **Pass 3 — housekeeping:** trim SESSION-STATE (history → CHANGELOG); Neon dev branch for local `.env.local`; migration to drop unused `tags` / `company_tags` tables (user applies)
+- [ ] **Pass 3 — housekeeping:** trim SESSION-STATE (history → CHANGELOG); Neon dev branch for local `.env.local`; review legacy tag data and duplicate merging before considering any tag migration
 
 ## Shipped 2026-07-22 (chunk 15a — TipTap rich notes)
 
@@ -359,13 +359,10 @@ From the original spec's "v2 (later)" list, never chunked:
 
 ## Bundle / perf debt (carried over from the lost build)
 
-- [ ] `/companies` First Load JS still ~228 kB after Chunk 5 (target 160) — table shell remains
-  - Biggest weight: the cell editor module (~12 cells loaded eagerly)
-  - Remediation: `next/dynamic` import per cell type so only used cells load
-- [ ] Re-enable `experimental.typedRoutes` in `next.config.ts` after
-      chunk 12 (was off during the chunked build because chunks 3–11 added
-      routes one-by-one)
-- [ ] Migrate `next lint` → `eslint .` flat config (Next 16 deprecation)
+- [x] Companies First Load under 160 kB. Load the Blob client on upload and keep validation and database modules off the table render path.
+- [x] Enable Next.js typed routes and generate route types before typechecking.
+- [x] Migrate lint to the ESLint CLI using the existing flat config.
+- [x] Add Dependabot security grouping. Repository settings control activation.
 
 ## Operational
 

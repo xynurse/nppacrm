@@ -1,3 +1,4 @@
+import type { Route } from "next";
 import {
   BarChart3,
   BookOpen,
@@ -20,7 +21,7 @@ import {
 // bottom bar + "More" sheet can't drift apart.
 
 export type NavItem = {
-  href: string;
+  href: Route;
   label: string;
   Icon: React.ComponentType<{ className?: string }>;
 };
@@ -52,7 +53,7 @@ export const adminNav: NavItem[] = [
 export function discoverNavItem(activeEventId: string | null): NavItem | null {
   return activeEventId
     ? {
-        href: `/admin/events/${activeEventId}/agents`,
+        href: `/admin/events/${activeEventId}/agents` as Route,
         label: "Discover",
         Icon: Search,
       }

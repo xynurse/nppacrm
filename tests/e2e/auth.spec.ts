@@ -6,7 +6,7 @@ test.describe("auth", () => {
     await page.goto("/");
     await expect(page).toHaveURL(/\/login(\?|$)/);
     await expect(
-      page.getByRole("heading", { name: /sponsorship crm/i }),
+      page.getByRole("heading", { name: /LPD Sponsor CRM/i }),
     ).toBeVisible();
   });
 
@@ -25,7 +25,7 @@ test.describe("auth", () => {
   }) => {
     await login(page);
     await expect(
-      page.getByRole("heading", { name: /dashboard/i }),
+      page.getByRole("heading", { name: "Dashboard", exact: true }),
     ).toBeVisible();
   });
 });

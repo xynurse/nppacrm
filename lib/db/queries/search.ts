@@ -1,3 +1,4 @@
+import type { Route } from "next";
 import { and, eq, ilike, isNull, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { isUndefinedColumnError } from "@/lib/db/errors";
@@ -15,7 +16,7 @@ export type SearchResult =
       eventCompanyId: string;
       label: string;
       hint: string | null;
-      href: string;
+      href: Route;
     }
   | {
       kind: "contact";
@@ -23,14 +24,14 @@ export type SearchResult =
       eventCompanyId: string;
       label: string;
       hint: string | null;
-      href: string;
+      href: Route;
     }
   | {
       kind: "task";
       id: string;
       label: string;
       hint: string | null;
-      href: string;
+      href: Route;
     };
 
 export async function searchAll(

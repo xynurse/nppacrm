@@ -1,5 +1,6 @@
 "use client";
 
+import type { Route } from "next";
 import { Command } from "cmdk";
 import {
   BarChart3,
@@ -71,7 +72,7 @@ export function CommandPalette({
     return map;
   }, [results]);
 
-  const navigate = (href: string) => {
+  const navigate = (href: Route) => {
     onOpenChange(false);
     router.push(href);
   };

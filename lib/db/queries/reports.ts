@@ -59,6 +59,10 @@ export async function getConversionFunnel(
       and(eq(eventCompanies.eventId, eventId), isNull(eventCompanies.deletedAt)),
     );
 
+  return calculateFunnel(rows);
+}
+
+export function calculateFunnel(rows: readonly { status: ProspectStatus }[]): FunnelReport {
   const byStatus = new Map<ProspectStatus, number>();
   for (const s of PROSPECT_STATUS_VALUES) byStatus.set(s, 0);
   for (const r of rows) {
@@ -310,6 +314,20 @@ export async function getWeightedForecast(
       and(eq(eventCompanies.eventId, eventId), isNull(eventCompanies.deletedAt)),
     );
 
+  return calculateForecast(evt, suggestedByTier, rows);
+}
+
+type ForecastEvent = Pick<typeof events.$inferSelect, "currency" | "fundraisingGoal">;
+type Prospect = typeof eventCompanies.$inferSelect;
+
+export function calculateForecast(
+  evt: ForecastEvent | undefined,
+  suggestedByTier: ReadonlyMap<string, number>,
+  rows: readonly (Pick<Prospect, "status" | "targetTierId" | "confirmedTierId"> & {
+    proposed: Prospect["proposedAmount"];
+    confirmed: Prospect["confirmedAmount"];
+  })[],
+): WeightedForecast {
   let confirmedAmount = 0;
   let weightedPipeline = 0;
   for (const r of rows) {
@@ -372,6 +390,14 @@ export async function getFundraisingPace(
     .limit(1);
 
   const rollup = await getRevenueRollup(eventId);
+  return calculatePace(evt, rollup.confirmedAmount, new Date());
+}
+
+export function calculatePace(
+  evt: (ForecastEvent & Pick<typeof events.$inferSelect, "createdAt" | "startDate">) | undefined,
+  confirmedAmount: number,
+  now: Date,
+): FundraisingPace {
   if (!evt) {
     return {
       currency: "USD",
@@ -387,7 +413,6 @@ export async function getFundraisingPace(
   }
 
   const goal = evt.fundraisingGoal ? Number(evt.fundraisingGoal) : null;
-  const now = new Date();
   const start = evt.createdAt;
   const end = evt.startDate
     ? new Date(`${evt.startDate}T12:00:00.000Z`)
@@ -414,7 +439,7 @@ export async function getFundraisingPace(
   }
 
   const pctOfGoal =
-    goal === null || goal === 0 ? null : rollup.confirmedAmount / goal;
+    goal === null || goal === 0 ? null : confirmedAmount / goal;
   const paceRatio =
     pctOfGoal !== null && pctOfTime !== null && pctOfTime > 0
       ? pctOfGoal / pctOfTime
@@ -423,7 +448,7 @@ export async function getFundraisingPace(
   return {
     currency: evt.currency,
     fundraisingGoal: goal,
-    confirmedAmount: rollup.confirmedAmount,
+    confirmedAmount,
     pctOfGoal,
     pctOfTime,
     paceRatio,

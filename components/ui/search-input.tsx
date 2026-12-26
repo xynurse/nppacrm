@@ -1,5 +1,6 @@
 "use client";
 
+import type { Route } from "next";
 import { Search, X } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -52,7 +53,7 @@ export function SearchInput({
       else sp.delete(paramKey);
       lastPushed.current = value;
       const qs = sp.toString();
-      router.replace(`${pathname}${qs ? `?${qs}` : ""}`, { scroll: false });
+      router.replace(`${pathname}${qs ? `?${qs}` : ""}` as Route, { scroll: false });
     }, debounceMs);
     return () => clearTimeout(t);
   }, [value, paramKey, pathname, router, debounceMs]);

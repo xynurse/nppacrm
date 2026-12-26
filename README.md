@@ -18,9 +18,9 @@ The real Master List (312 prospects) is loaded. See [TODO.md](TODO.md) for the
 backlog and [docs/SESSION-STATE.md](docs/SESSION-STATE.md) for the authoritative
 current state.
 
-> **Pending prod migration:** `0010` (contact email history) is committed but
-> not yet applied — run `pnpm db:migrate` against prod. The code degrades
-> gracefully until then.
+> **Pending production migration** — The last recorded production schema is
+> 0018. Apply 0019 with `pnpm db:migrate` before connecting Gmail under
+> Admin → Email inbox. Check the migration journal first if production has changed.
 
 A prior session built the full v1 + most of v1.5 across 18 chunks in a
 worktree that was deleted before any commits landed. This repo is the
@@ -109,7 +109,7 @@ Optional:
 
 ```sh
 pnpm typecheck    # tsc --noEmit (strict)
-pnpm lint         # next lint
+pnpm lint         # eslint .
 pnpm build        # next build
 pnpm test         # Playwright smoke specs (see below)
 ```

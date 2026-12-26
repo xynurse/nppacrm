@@ -7,7 +7,7 @@ import type { TierOption } from "@/components/cells/types";
 import { ConfirmModal } from "@/components/pipeline/confirm-modal";
 import { confirmEventCompany } from "@/lib/actions/pipeline";
 import type { EventCompanyRow } from "@/lib/db/queries/companies";
-import { PROSPECT_STATUS_VALUES } from "@/lib/db/schema";
+import { PROSPECT_STATUS_VALUES } from "@/lib/prospect-options";
 import { PROSPECT_STATUS_LABELS } from "./status-badge";
 
 const OPTIONS = PROSPECT_STATUS_VALUES.map((v) => ({

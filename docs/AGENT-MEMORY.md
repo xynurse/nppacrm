@@ -42,7 +42,6 @@ Stack: Next 15 · Neon · Drizzle · Auth.js · Tailwind/shadcn · TanStack Tabl
 
 ## Deferred / not built
 - gallery · Pusher presence · sequences as DB objects · Stripe / e-sign / time tracking / Gantt.
-- `/companies` First Load ~229 kB vs 160 target.
 - Cloud Agent has **no `SEED_ADMIN_*`** — cannot signed-in browser smoke against prod.
 
 ## High-traffic paths

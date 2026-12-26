@@ -1,5 +1,6 @@
 "use client";
 
+import type { Route } from "next";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -20,7 +21,7 @@ type Props = {
   isAdmin: boolean;
 };
 
-const NAV_CHORD: Record<string, string> = {
+const NAV_CHORD: Record<string, Route> = {
   d: "/",
   c: "/companies",
   p: "/pipeline",
@@ -52,6 +53,12 @@ export function CommandProvider({ eventId, isAdmin }: Props) {
         return;
       }
 
+      if (e.key === "Escape") {
+        if (paletteOpen) setPaletteOpen(false);
+        if (cheatOpen) setCheatOpen(false);
+        return;
+      }
+
       if (isEditable(e.target)) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
 
@@ -64,12 +71,6 @@ export function CommandProvider({ eventId, isAdmin }: Props) {
       if (e.key === "/") {
         e.preventDefault();
         setPaletteOpen(true);
-        return;
-      }
-
-      if (e.key === "Escape") {
-        if (paletteOpen) setPaletteOpen(false);
-        if (cheatOpen) setCheatOpen(false);
         return;
       }
 

@@ -1,5 +1,6 @@
 "use client";
 
+import type { Route } from "next";
 import { Bell } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -125,7 +126,7 @@ export function NotificationBell({
                   >
                     {n.href ? (
                       <Link
-                        href={n.href}
+                        href={n.href as Route}
                         onClick={() => {
                           setOpen(false);
                           if (!n.readAt) {

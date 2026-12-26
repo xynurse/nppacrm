@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { SearchInput } from "@/components/ui/search-input";
 import type { FieldMeta, FieldOption } from "@/lib/views/fields";
-import { encodeToParam } from "@/lib/views/schema";
+import { encodeToParam } from "@/lib/views/encode";
 import type { FilterAst, SortSpec } from "@/lib/views/types";
 import { EMPTY_FILTER } from "@/lib/views/types";
 import type { SavedView } from "@/lib/db/schema";

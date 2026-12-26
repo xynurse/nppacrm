@@ -6,18 +6,21 @@
 
 ---
 
-P26-12-25 — Sponsor portal shipped (PR #27, mig 0018 applied). Gmail inbox + Vitest + two bug fixes shipped; **mig 0019 pending on prod**.
+2026-12-25 — Sponsor portal shipped (PR #27, mig 0018 applied). Gmail inbox + Vitest + two bug fixes shipped; **mig 0019 pending on prod**.
 
 ---
 
-## Current git HEAD
-`main` = "chunk: Gmail inbox, unit tests, filter and cron fixes" (parent `59aa0f1`).  
+## Deployment baseline
+`311bd81` — Gmail inbox, unit tests, filter and cron fixes.
 Repo: `xynurse/nppacrm` · Prod: `nppacrm.vercel.app` (auto-deploys `main`) · Neon: `young-cell-40419191`.
 
 ---
 
+## Local verification
+Companies First Load 144 kB. All 46 unit and 9 Chromium tests passed. Local PostgreSQL migrations through 0019, signed-in inbox, and guest portal verified with synthetic data. See CHANGELOG.md.
+
 ## In progress
-No uncommitted work. Email inbox needs migration **0019** on prod, then the mailbox owner connects Gmail.
+Email inbox needs migration **0019** on prod, then the mailbox owner connects Gmail.
 
 ---
 
@@ -26,8 +29,7 @@ No uncommitted work. Email inbox needs migration **0019** on prod, then the mail
 - **Gmail sync tested with an emulated Gmail**, not a real Google account. First real run: check Apps Script → Executions for errors.
 - Contacts added later only match mail from the last ~2 hours onward; re-run `setup` in the script to pull 30 days again.
 - Crons now reach their routes but return 500 until `CRON_SECRET` is set in Vercel.
-- **Cloud Agent cannot signed-in smoke** — no `SEED_ADMIN_*` / `.env.local` login.
-- **`/companies` First Load** ~229 kB vs 160 kB target.
+- Signed-in checks used synthetic local data. Production access is still needed.
 - **Vercel Production env gaps (user):** `CRON_SECRET` unset; AI keys may still be Development-only. Rotate Neon owner password still owed.
 
 ---
@@ -57,11 +59,8 @@ Work one chunk per session. Prefer browser verify on a machine with login before
 ### 1. Email inbox go-live
 Apply 0019, connect Gmail, confirm the first sync. Possible follow-ups: ignore a whole thread, match by company domain, show thread grouping.
 
-### 2. More unit tests
-Reports helpers, cell validation.
-
-### 3. Bundle / housekeeping (when idle)
-`/companies` First Load toward 160 kB · Pass 3 drop unused `tags` / `company_tags` via migration · Dependabot for security bumps.
+### 2. Housekeeping
+Keep `tags` and `company_tags` intact. Duplicate merging reads and writes `companyTags` in `lib/actions/duplicates.ts`. Review production data and plan preservation before decommissioning.
 
 ### Considerations (not scheduled — Bonsai)
 Proposal view tracking · fulfillment handoff · intake forms · fixed automations · meeting→CRM. Skip: time tracking, Gantt, Stripe product, e-sign suite.

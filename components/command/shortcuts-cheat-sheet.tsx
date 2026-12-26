@@ -34,6 +34,8 @@ export function ShortcutsCheatSheet({
       />
       <div
         role="dialog"
+        inert={!open}
+        aria-hidden={!open}
         aria-modal="true"
         aria-label="Keyboard shortcuts"
         className={cn(

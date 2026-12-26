@@ -2,6 +2,13 @@
 
 ## Active build (committed to main)
 
+### Companies performance and verification (local)
+
+- Companies First Load JS fell from 229 to 144 kB in the offline production build. The table renders native rows and limits bulk actions to visible results. The file upload client loads on demand.
+- Added report and cell validation tests. Fixed Escape with focus in the command palette and excluded closed shortcuts from keyboard navigation.
+- Enabled typed routes, migrated lint to the ESLint CLI and configured Dependabot security grouping.
+- Passed 46 unit tests and 9 Chromium tests with synthetic data. Verified SQL migrations 0000–0019 locally and opened a generated sponsor link as a guest. Production checks remain pending.
+
 ### Gmail inbox, unit tests, two bug fixes _(2026-12-25)_
 - **Email inbox (NPB-6)** at Admin → Email inbox. An admin connects their own Gmail with a generated Google Apps Script (read-only scope, no OAuth app, no new runtime dependency). Every 15 minutes it asks the CRM for contact addresses on active events and pushes only matching messages to `POST /api/email/ingest`; the server re-checks each address exactly. Emails wait in a queue only the mailbox owner can see: Log (copies to the company timeline), Log + suggest updates (opens Quick update), or Dismiss (erases the stored text). Migration **0019** (`email_connections`, `inbox_emails`) — **not applied to prod yet**; the page says so until it is.
 - **Vitest** added: `pnpm test:unit`, runs in CI. Covers filter compile, TipTap serializer, CSV/dates/mailto, email matching, and the generated Apps Script.

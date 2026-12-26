@@ -3,7 +3,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   outputFileTracingRoot: path.resolve(process.cwd()),
-  typedRoutes: false,
+  typedRoutes: true,
 };
 
 export default nextConfig;

@@ -1,6 +1,5 @@
 "use client";
 
-import { upload } from "@vercel/blob/client";
 import { Paperclip, Upload, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { updateCustomField } from "@/lib/actions/custom-fields";
@@ -39,6 +38,7 @@ export function FileFieldCell({
     setError(null);
     setUploading(true);
     try {
+      const { upload } = await import("@vercel/blob/client");
       const blob = await upload(`${UPLOAD_PREFIX}${file.name}`, file, {
         access: "public",
         handleUploadUrl: "/api/upload",

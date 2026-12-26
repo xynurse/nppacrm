@@ -1,15 +1,10 @@
 "use client";
 
-import {
-  flexRender,
-  getCoreRowModel,
-  useReactTable,
-  type ColumnDef,
-} from "@tanstack/react-table";
+import type { ReactNode } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown, Building2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { encodeToParam } from "@/lib/views/schema";
+import { encodeToParam } from "@/lib/views/encode";
 import type { SortSpec } from "@/lib/views/types";
 import { COMPANY_FIELDS_BY_KEY } from "@/lib/views/fields";
 import { CellShell } from "@/components/cells/cell-shell";
@@ -42,7 +37,7 @@ import {
 } from "./status-badge";
 import { PriorityDot } from "./priority-dot";
 import { cn } from "@/lib/cn";
-import { PROSPECT_PRIORITY_VALUES } from "@/lib/db/schema";
+import { PROSPECT_PRIORITY_VALUES } from "@/lib/prospect-options";
 import type { EventCompanyRow } from "@/lib/db/queries/companies";
 import type { CustomFieldDefinition } from "@/lib/db/schema";
 import { customFieldFilterKey, fieldMetaForCustom } from "@/lib/views/fields";
@@ -56,6 +51,12 @@ const PRIORITY_LABELS = {
 } as const;
 
 type ReviewSummary = { yes: number; no: number; mine: "yes" | "no" | null };
+
+type CompanyColumn = {
+  id: string;
+  header: () => ReactNode;
+  cell: (row: EventCompanyRow) => ReactNode;
+};
 
 export function CompaniesTable({
   rows: initialRows,
@@ -199,42 +200,21 @@ export function CompaniesTable({
     [externalSort, toggleSort],
   );
 
-  const allColumns = useMemo<ColumnDef<EventCompanyRow>[]>(
+  const selectedIds = rows.filter(row => selection[row.id]).map(row => row.id);
+  const allSelected = rows.length > 0 && selectedIds.length === rows.length;
+  const someSelected = selectedIds.length > 0 && !allSelected;
+
+  const allColumns = useMemo<CompanyColumn[]>(
     () => [
       {
-        id: "_select",
-        header: ({ table }) => (
-          <input
-            type="checkbox"
-            className="h-3.5 w-3.5"
-            aria-label="Select all"
-            checked={table.getIsAllRowsSelected()}
-            ref={(el) => {
-              if (el) el.indeterminate = table.getIsSomeRowsSelected();
-            }}
-            onChange={table.getToggleAllRowsSelectedHandler()}
-          />
-        ),
-        cell: ({ row }) => (
-          <input
-            type="checkbox"
-            className="h-3.5 w-3.5"
-            aria-label={`Select ${row.original.companyName}`}
-            checked={row.getIsSelected()}
-            onChange={row.getToggleSelectedHandler()}
-            onClick={(e) => e.stopPropagation()}
-          />
-        ),
-      },
-      {
-        accessorKey: "companyName",
+        id: "companyName",
         header: () => sortHeader("companyName", "Company"),
-        cell: ({ row }) => (
+        cell: (row) => (
           <span className="flex min-w-0 items-center gap-2">
             <CompanyAvatar
-              name={row.original.companyName}
-              website={row.original.companyWebsite}
-              logoUrl={row.original.companyLogoUrl}
+              name={row.companyName}
+              website={row.companyWebsite}
+              logoUrl={row.companyLogoUrl}
               size="sm"
             />
             <span className="flex min-w-0 flex-wrap items-center gap-1.5">
@@ -243,13 +223,13 @@ export function CompaniesTable({
                 className="truncate font-medium text-zinc-900 hover:underline dark:text-zinc-50"
                 onClick={(e) => {
                   e.stopPropagation();
-                  onOpenRecord(row.original.id);
+                  onOpenRecord(row.id);
                 }}
               >
-                {row.original.companyName}
+                {row.companyName}
               </button>
-              {hasBouncedTag(row.original.tagsCache) ? <BouncedBadge /> : null}
-              {hasDeferredTag(row.original.tagsCache) ? (
+              {hasBouncedTag(row.tagsCache) ? <BouncedBadge /> : null}
+              {hasDeferredTag(row.tagsCache) ? (
                 <DeferredBadge />
               ) : null}
             </span>
@@ -257,33 +237,33 @@ export function CompaniesTable({
         ),
       },
       {
-        accessorKey: "status",
+        id: "status",
         header: () => sortHeader("status", "Status"),
-        cell: ({ row }) => (
+        cell: (row) => (
           <StatusCell
-            row={row.original}
+            row={row}
             tiers={tiers}
-            display={<StatusBadge status={row.original.status} />}
-            onStatusChange={(v) => setRowField(row.original.id, "status", v)}
+            display={<StatusBadge status={row.status} />}
+            onStatusChange={(v) => setRowField(row.id, "status", v)}
             onConfirmed={(input) => {
-              setRowField(row.original.id, "confirmedAmount", input.confirmedAmount);
-              setRowField(row.original.id, "confirmedTierId", input.confirmedTierId);
+              setRowField(row.id, "confirmedAmount", input.confirmedAmount);
+              setRowField(row.id, "confirmedTierId", input.confirmedTierId);
             }}
           />
         ),
       },
       {
-        accessorKey: "priority",
+        id: "priority",
         header: () => sortHeader("priority", "Priority"),
-        cell: ({ row }) => (
+        cell: (row) => (
           <CellShell<string | null>
             fieldKey="eventCompany.priority"
-            entityId={row.original.id}
-            value={row.original.priority}
-            display={<PriorityDot priority={row.original.priority} />}
+            entityId={row.id}
+            value={row.priority}
+            display={<PriorityDot priority={row.priority} />}
             onLocalChange={(v) =>
               setRowField(
-                row.original.id,
+                row.id,
                 "priority",
                 v as EventCompanyRow["priority"],
               )
@@ -301,107 +281,107 @@ export function CompaniesTable({
         ),
       },
       {
-        accessorKey: "ownerId",
+        id: "ownerId",
         header: () => sortHeader("ownerId", "Owner"),
-        cell: ({ row }) => (
+        cell: (row) => (
           <CellShell
             fieldKey="eventCompany.ownerId"
-            entityId={row.original.id}
-            value={row.original.ownerId}
+            entityId={row.id}
+            value={row.ownerId}
             display={
-              row.original.ownerName ? (
+              row.ownerName ? (
                 <span className="text-slate-700 dark:text-slate-300">
-                  {row.original.ownerName}
+                  {row.ownerName}
                 </span>
               ) : (
                 <span className="text-slate-400">—</span>
               )
             }
-            onLocalChange={(v) => setOwner(row.original.id, v)}
+            onLocalChange={(v) => setOwner(row.id, v)}
             Editor={(p) => <PersonEditor {...p} options={owners} />}
           />
         ),
       },
       {
-        accessorKey: "targetTierId",
+        id: "targetTierId",
         header: () => sortHeader("targetTierId", "Target tier"),
-        cell: ({ row }) => (
+        cell: (row) => (
           <CellShell
             fieldKey="eventCompany.targetTierId"
-            entityId={row.original.id}
-            value={row.original.targetTierId}
+            entityId={row.id}
+            value={row.targetTierId}
             display={
-              row.original.targetTierName ? (
+              row.targetTierName ? (
                 <span className="inline-flex items-center gap-1.5 text-xs">
                   <span
                     className="inline-block h-2 w-2 rounded-full"
                     style={{
                       backgroundColor:
-                        row.original.targetTierColor ?? "#94a3b8",
+                        row.targetTierColor ?? "#94a3b8",
                     }}
                   />
-                  {row.original.targetTierName}
+                  {row.targetTierName}
                 </span>
               ) : (
                 <span className="text-slate-400">—</span>
               )
             }
-            onLocalChange={(v) => setTargetTier(row.original.id, v)}
+            onLocalChange={(v) => setTargetTier(row.id, v)}
             Editor={(p) => <TierEditor {...p} options={tiers} />}
           />
         ),
       },
       {
-        accessorKey: "proposedAmount",
+        id: "proposedAmount",
         header: () => (
           <span className="flex justify-end">
             {sortHeader("proposedAmount", "Proposed")}
           </span>
         ),
-        cell: ({ row }) => (
+        cell: (row) => (
           <CellShell
             fieldKey="eventCompany.proposedAmount"
-            entityId={row.original.id}
-            value={row.original.proposedAmount}
+            entityId={row.id}
+            value={row.proposedAmount}
             align="right"
             display={
               <span className="tabular-nums text-slate-700 dark:text-slate-300">
                 {formatCurrency(
-                  row.original.proposedAmount,
-                  row.original.currency,
+                  row.proposedAmount,
+                  row.currency,
                 )}
               </span>
             }
             onLocalChange={(v) =>
-              setRowField(row.original.id, "proposedAmount", v)
+              setRowField(row.id, "proposedAmount", v)
             }
             Editor={CurrencyEditor}
           />
         ),
       },
       {
-        accessorKey: "confirmedAmount",
+        id: "confirmedAmount",
         header: () => (
           <span className="flex justify-end">
             {sortHeader("confirmedAmount", "Confirmed")}
           </span>
         ),
-        cell: ({ row }) => (
+        cell: (row) => (
           <CellShell
             fieldKey="eventCompany.confirmedAmount"
-            entityId={row.original.id}
-            value={row.original.confirmedAmount}
+            entityId={row.id}
+            value={row.confirmedAmount}
             align="right"
             display={
               <span className="tabular-nums text-slate-900 dark:text-slate-100">
                 {formatCurrency(
-                  row.original.confirmedAmount,
-                  row.original.currency,
+                  row.confirmedAmount,
+                  row.currency,
                 )}
               </span>
             }
             onLocalChange={(v) =>
-              setRowField(row.original.id, "confirmedAmount", v)
+              setRowField(row.id, "confirmedAmount", v)
             }
             Editor={CurrencyEditor}
           />
@@ -409,16 +389,16 @@ export function CompaniesTable({
       },
       {
         id: "review",
-        header: "Review",
-        cell: ({ row }) => {
-          const summary = reviewSummaries[row.original.id] ?? {
+        header: () => "Review",
+        cell: (row) => {
+          const summary = reviewSummaries[row.id] ?? {
             yes: 0,
             no: 0,
             mine: null,
           };
           return (
             <ReviewerCell
-              eventCompanyId={row.original.id}
+              eventCompanyId={row.id}
               myVote={summary.mine}
               yesCount={summary.yes}
               noCount={summary.no}
@@ -429,18 +409,18 @@ export function CompaniesTable({
         },
       },
       {
-        accessorKey: "lastContactedAt",
+        id: "lastContactedAt",
         header: () => sortHeader("lastContactedAt", "Last contact"),
-        cell: ({ row }) => {
+        cell: (row) => {
           const level = cadenceLevel({
-            status: row.original.status,
-            lastContactedAt: row.original.lastContactedAt,
+            status: row.status,
+            lastContactedAt: row.lastContactedAt,
           });
           return (
             <CellShell
               fieldKey="eventCompany.lastContactedAt"
-              entityId={row.original.id}
-              value={row.original.lastContactedAt}
+              entityId={row.id}
+              value={row.lastContactedAt}
               display={
                 <span
                   className={`text-xs ${cadenceTextClass(level)}`}
@@ -452,11 +432,11 @@ export function CompaniesTable({
                         : undefined
                   }
                 >
-                  {formatRelativeDate(row.original.lastContactedAt)}
+                  {formatRelativeDate(row.lastContactedAt)}
                 </span>
               }
               onLocalChange={(v) =>
-                setRowField(row.original.id, "lastContactedAt", v)
+                setRowField(row.id, "lastContactedAt", v)
               }
               Editor={DateEditor}
             />
@@ -464,20 +444,20 @@ export function CompaniesTable({
         },
       },
       {
-        accessorKey: "nextActionAt",
+        id: "nextActionAt",
         header: () => sortHeader("nextActionAt", "Next action"),
-        cell: ({ row }) => (
+        cell: (row) => (
           <CellShell
             fieldKey="eventCompany.nextActionAt"
-            entityId={row.original.id}
-            value={row.original.nextActionAt}
+            entityId={row.id}
+            value={row.nextActionAt}
             display={
               <span className="text-xs text-slate-500 dark:text-slate-400">
-                {formatRelativeDate(row.original.nextActionAt)}
+                {formatRelativeDate(row.nextActionAt)}
               </span>
             }
             onLocalChange={(v) =>
-              setRowField(row.original.id, "nextActionAt", v)
+              setRowField(row.id, "nextActionAt", v)
             }
             Editor={DateEditor}
           />
@@ -486,8 +466,8 @@ export function CompaniesTable({
       {
         id: "tags",
         header: () => <span className="text-xs">Tags</span>,
-        cell: ({ row }) => {
-          const tags = row.original.tagsCache;
+        cell: (row) => {
+          const tags = row.tagsCache;
           if (!tags || tags.length === 0)
             return <span className="text-xs text-slate-300 dark:text-slate-600">—</span>;
           return (
@@ -513,14 +493,14 @@ export function CompaniesTable({
       {
         id: "sizeBand",
         header: () => sortHeader("sizeBand", "Size"),
-        cell: ({ row }) => (
+        cell: (row) => (
           <CellShell
             fieldKey="company.sizeBand"
-            entityId={row.original.companyId}
-            value={row.original.companySizeBand}
-            display={row.original.companySizeBand ?? "—"}
+            entityId={row.companyId}
+            value={row.companySizeBand}
+            display={row.companySizeBand ?? "—"}
             onLocalChange={(v) =>
-              setRowField(row.original.id, "companySizeBand", v)
+              setRowField(row.id, "companySizeBand", v)
             }
             Editor={TextEditor}
           />
@@ -529,14 +509,14 @@ export function CompaniesTable({
       {
         id: "category",
         header: () => sortHeader("category", "Sector"),
-        cell: ({ row }) => (
+        cell: (row) => (
           <CellShell
             fieldKey="company.category"
-            entityId={row.original.companyId}
-            value={row.original.companyCategory}
-            display={row.original.companyCategory ?? "—"}
+            entityId={row.companyId}
+            value={row.companyCategory}
+            display={row.companyCategory ?? "—"}
             onLocalChange={(v) =>
-              setRowField(row.original.id, "companyCategory", v)
+              setRowField(row.id, "companyCategory", v)
             }
             Editor={TextEditor}
           />
@@ -545,14 +525,14 @@ export function CompaniesTable({
       {
         id: "subcategory",
         header: () => sortHeader("subcategory", "Sub-sector"),
-        cell: ({ row }) => (
+        cell: (row) => (
           <CellShell
             fieldKey="company.subcategory"
-            entityId={row.original.companyId}
-            value={row.original.companySubcategory}
-            display={row.original.companySubcategory ?? "—"}
+            entityId={row.companyId}
+            value={row.companySubcategory}
+            display={row.companySubcategory ?? "—"}
             onLocalChange={(v) =>
-              setRowField(row.original.id, "companySubcategory", v)
+              setRowField(row.id, "companySubcategory", v)
             }
             Editor={TextEditor}
           />
@@ -561,14 +541,14 @@ export function CompaniesTable({
       {
         id: "agreementSignedAt",
         header: () => sortHeader("agreementSignedAt", "Agreement"),
-        cell: ({ row }) => (
+        cell: (row) => (
           <CellShell
             fieldKey="eventCompany.agreementSignedAt"
-            entityId={row.original.id}
-            value={row.original.agreementSignedAt}
-            display={formatDate(row.original.agreementSignedAt)}
+            entityId={row.id}
+            value={row.agreementSignedAt}
+            display={formatDate(row.agreementSignedAt)}
             onLocalChange={(v) =>
-              setRowField(row.original.id, "agreementSignedAt", v)
+              setRowField(row.id, "agreementSignedAt", v)
             }
             Editor={DateEditor}
           />
@@ -577,14 +557,14 @@ export function CompaniesTable({
       {
         id: "invoiceSentAt",
         header: () => sortHeader("invoiceSentAt", "Invoice"),
-        cell: ({ row }) => (
+        cell: (row) => (
           <CellShell
             fieldKey="eventCompany.invoiceSentAt"
-            entityId={row.original.id}
-            value={row.original.invoiceSentAt}
-            display={formatDate(row.original.invoiceSentAt)}
+            entityId={row.id}
+            value={row.invoiceSentAt}
+            display={formatDate(row.invoiceSentAt)}
             onLocalChange={(v) =>
-              setRowField(row.original.id, "invoiceSentAt", v)
+              setRowField(row.id, "invoiceSentAt", v)
             }
             Editor={DateEditor}
           />
@@ -593,13 +573,13 @@ export function CompaniesTable({
       {
         id: "paidAt",
         header: () => sortHeader("paidAt", "Paid"),
-        cell: ({ row }) => (
+        cell: (row) => (
           <CellShell
             fieldKey="eventCompany.paidAt"
-            entityId={row.original.id}
-            value={row.original.paidAt}
-            display={formatDate(row.original.paidAt)}
-            onLocalChange={(v) => setRowField(row.original.id, "paidAt", v)}
+            entityId={row.id}
+            value={row.paidAt}
+            display={formatDate(row.paidAt)}
+            onLocalChange={(v) => setRowField(row.id, "paidAt", v)}
             Editor={DateEditor}
           />
         ),
@@ -607,14 +587,14 @@ export function CompaniesTable({
       {
         id: "boothNumber",
         header: () => sortHeader("boothNumber", "Booth"),
-        cell: ({ row }) => (
+        cell: (row) => (
           <CellShell
             fieldKey="eventCompany.boothNumber"
-            entityId={row.original.id}
-            value={row.original.boothNumber}
-            display={row.original.boothNumber ?? "—"}
+            entityId={row.id}
+            value={row.boothNumber}
+            display={row.boothNumber ?? "—"}
             onLocalChange={(v) =>
-              setRowField(row.original.id, "boothNumber", v)
+              setRowField(row.id, "boothNumber", v)
             }
             Editor={TextEditor}
           />
@@ -623,19 +603,19 @@ export function CompaniesTable({
       {
         id: "repNames",
         header: () => sortHeader("repNames", "Reps"),
-        cell: ({ row }) => (
+        cell: (row) => (
           <CellShell
             fieldKey="eventCompany.repNames"
-            entityId={row.original.id}
-            value={row.original.repNames}
-            display={row.original.repNames ?? "—"}
-            onLocalChange={(v) => setRowField(row.original.id, "repNames", v)}
+            entityId={row.id}
+            value={row.repNames}
+            display={row.repNames ?? "—"}
+            onLocalChange={(v) => setRowField(row.id, "repNames", v)}
             Editor={TextEditor}
           />
         ),
       },
       ...fieldDefinitions.map(
-        (def): ColumnDef<EventCompanyRow> => ({
+        (def): CompanyColumn => ({
           id: customFieldFilterKey(def.key),
           header: () => {
             const meta = fieldMetaForCustom(def);
@@ -643,15 +623,15 @@ export function CompaniesTable({
               ? sortHeader(customFieldFilterKey(def.key), def.label)
               : def.label;
           },
-          cell: ({ row }) => (
+          cell: (row) => (
             <CustomFieldCell
-              entityId={row.original.id}
+              entityId={row.id}
               def={def}
-              value={row.original.customFields?.[def.key] ?? null}
+              value={row.customFields?.[def.key] ?? null}
               onLocalChange={(next) => {
                 setRows((prev) =>
                   prev.map((r) => {
-                    if (r.id !== row.original.id) return r;
+                    if (r.id !== row.id) return r;
                     const customFields = { ...(r.customFields ?? {}) };
                     if (next === null || next === "") delete customFields[def.key];
                     else customFields[def.key] = next;
@@ -679,27 +659,13 @@ export function CompaniesTable({
     ],
   );
 
-  // Filter to visible columns (checkbox + company are always shown)
+  // Filter to visible columns (company are always shown)
   const columns = useMemo(() => {
     if (!visibleColumns) return allColumns;
     return allColumns.filter((col) => {
-      const id = col.id ?? ("accessorKey" in col ? String(col.accessorKey) : "");
-      if (id === "_select" || id === "companyName") return true;
-      return visibleColumns.includes(id);
+      return col.id === "companyName" || visibleColumns.includes(col.id);
     });
   }, [allColumns, visibleColumns]);
-
-  const table = useReactTable({
-    data: rows,
-    columns,
-    state: { rowSelection: selection },
-    onRowSelectionChange: setSelection,
-    enableRowSelection: true,
-    getRowId: (row) => row.id,
-    getCoreRowModel: getCoreRowModel(),
-  });
-
-  const selectedIds = Object.keys(selection).filter((id) => selection[id]);
 
   const ownerById = useMemo(() => {
     const map = new Map(owners.map((o) => [o.id, o.name]));
@@ -797,34 +763,51 @@ export function CompaniesTable({
       <div className="hidden overflow-x-auto rounded-xl border border-zinc-200/90 bg-white shadow-[var(--shadow-card)] dark:border-zinc-800 dark:bg-zinc-900 lg:block">
         <table className="w-full text-sm">
           <thead className="bg-zinc-50/90 text-left text-[11px] font-semibold tracking-wide text-zinc-500 dark:bg-zinc-900/80 dark:text-zinc-400">
-            {table.getHeaderGroups().map((hg) => (
-              <tr
-                key={hg.id}
-                className="border-b border-zinc-200 dark:border-zinc-800"
-              >
-                {hg.headers.map((h) => (
-                  <th key={h.id} className="group px-3 py-2.5 font-medium">
-                    {flexRender(h.column.columnDef.header, h.getContext())}
-                  </th>
-                ))}
-              </tr>
-            ))}
+            <tr className="border-b border-zinc-200 dark:border-zinc-800">
+              <th className="px-3 py-2.5">
+                <input
+                  type="checkbox"
+                  className="h-3.5 w-3.5"
+                  aria-label="Select all"
+                  checked={allSelected}
+                  ref={(el) => { if (el) el.indeterminate = someSelected; }}
+                  onChange={() => setSelection(allSelected ? {} :
+                    Object.fromEntries(rows.map(row => [row.id, true])))}
+                />
+              </th>
+              {columns.map(column => (
+                <th key={column.id} className="group px-3 py-2.5 font-medium">
+                  {column.header()}
+                </th>
+              ))}
+            </tr>
           </thead>
           <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/80">
-            {table.getRowModel().rows.map((row) => (
+            {rows.map((row) => (
               <tr
                 key={row.id}
                 className={cn(
                   rowHeight,
                   "transition-[background-color,box-shadow] duration-100",
-                  activeRecordId === row.original.id
+                  activeRecordId === row.id
                     ? "bg-[var(--accent-tint)] shadow-[inset_2px_0_0_0_var(--accent)]"
                     : "hover:bg-zinc-50 hover:shadow-[inset_2px_0_0_0_var(--hairline-strong)] dark:hover:bg-zinc-800/40",
                 )}
               >
-                {row.getVisibleCells().map((cell) => (
-                  <td key={cell.id} className="px-3 align-middle">
-                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                <td className="px-3 align-middle">
+                  <input
+                    type="checkbox"
+                    className="h-3.5 w-3.5"
+                    aria-label={`Select ${row.companyName}`}
+                    checked={!!selection[row.id]}
+                    onChange={() => setSelection(prev => ({
+                      ...prev, [row.id]: !prev[row.id],
+                    }))}
+                  />
+                </td>
+                {columns.map(column => (
+                  <td key={column.id} className="px-3 align-middle">
+                    {column.cell(row)}
                   </td>
                 ))}
               </tr>

@@ -1,3 +1,4 @@
+import type { Route } from "next";
 import Link from "next/link";
 import {
   BarChart3,
@@ -40,7 +41,7 @@ const STATUS_ORDER = Object.keys(PROSPECT_STATUS_LABELS) as Array<
   keyof typeof PROSPECT_STATUS_LABELS
 >;
 
-function companiesHref(conditions: FilterCondition[]): string {
+function companiesHref(conditions: FilterCondition[]): Route {
   return `/companies?f=${encodeToParam({ op: "and", conditions })}`;
 }
 
@@ -550,7 +551,7 @@ function Stat({
   value: string;
   sub?: string;
   accent?: "default" | "green" | "blue" | "amber";
-  href?: string;
+  href?: Route;
 }) {
   const accentCls = {
     default: "text-slate-700 dark:text-slate-200",

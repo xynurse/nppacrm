@@ -9,7 +9,7 @@ import {
 } from "@/lib/actions/cells";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
-import { PROSPECT_PRIORITY_VALUES, PROSPECT_STATUS_VALUES } from "@/lib/db/schema";
+import { PROSPECT_PRIORITY_VALUES, PROSPECT_STATUS_VALUES } from "@/lib/prospect-options";
 import {
   BOUNCED_TAG,
   DEFERRED_TAG,

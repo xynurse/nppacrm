@@ -10,7 +10,7 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { createTask, deleteTask } from "@/lib/actions/tasks";
 import { Button } from "@/components/ui/button";
@@ -58,7 +58,6 @@ export function TasksPageClient({
   users: UserOption[];
 }) {
   const router = useRouter();
-  const pathname = usePathname();
   const searchParams = useSearchParams();
   const [deletePending, startDeleteTransition] = useTransition();
   const [showNewTask, setShowNewTask] = useState(false);
@@ -73,7 +72,7 @@ export function TasksPageClient({
       else sp.set(k, v);
     }
     const qs = sp.toString();
-    return `${pathname}${qs ? `?${qs}` : ""}`;
+    return qs ? `/tasks?${qs}` as const : "/tasks";
   };
 
   const setParam = (key: string, value: string | null) => {
