@@ -148,6 +148,13 @@
       "when": 1798590000000,
       "tag": "0020_ai_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798600000000,
+      "tag": "0021_event_briefs",
+      "breakpoints": true
     }
   ]
 }

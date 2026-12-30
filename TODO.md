@@ -3,7 +3,7 @@
 Living roadmap. See `docs/SESSION-STATE.md` for the authoritative current
 state including in-progress work and known bugs.
 
-Latest on main: sponsor self-service link (PR #27), Gmail inbox, Vitest (2026-12-25). **Prod DB: 0000–0018 applied; 0019 pending.** Next migration: 0020.
+Latest on main: sponsor self-service link (PR #27), Gmail inbox, Vitest (2026-12-25), AI settings and sponsor brief (2026-12-30). **Prod DB: 0000–0018 applied; 0019–0021 pending.** Next migration: 0022.
 
 **Considerations (Bonsai — not scheduled):** proposal view tracking · fulfillment board handoff · intake forms · fixed automations · meeting→CRM. See AGENT-MEMORY.
 
@@ -17,7 +17,11 @@ Latest on main: sponsor self-service link (PR #27), Gmail inbox, Vitest (2026-12
 - [ ] **(user, manual)** Rotate Neon owner password → update Vercel `DATABASE_URL*`
 - [ ] **(user)** Browser spot-check: Generate portal link on confirmed sponsor → open `/sponsor/[token]`
 - [x] Inbound email (NPB-6) — Gmail sync + review inbox, code shipped 2026-12-25
-- [ ] Prod migration **0019** (`email_connections`, `inbox_emails`)
+- [ ] Prod migrations **0019** (email inbox), **0020** (AI settings), **0021** (sponsor brief)
+- [x] AI settings, sponsor brief, brief-led Discovery, two-way outreach copy — shipped 2026-12-30
+- [ ] **(user)** Upload the prospectus, then prove the AI on prod (plan step 1)
+- [ ] Heat map (plan step 5)
+- [ ] Contact Finder (plan step 6)
 - [ ] **(user)** Admin → Email inbox → Connect, then run the script in Google
 - [x] Vitest (`pnpm test:unit`) — compile, serializer, helpers, email
 - [x] Unit tests for reports helpers and cell validation

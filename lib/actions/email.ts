@@ -3,15 +3,16 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { formatEventContext, type EventContext } from "@/lib/ai/event-context";
 import { aiGate, runAiText } from "@/lib/ai/run";
 import { requireSession } from "@/lib/auth";
 import { recordAudit } from "@/lib/audit";
 import { db } from "@/lib/db";
+import { getEventContext } from "@/lib/db/queries/event-context";
 import {
   companies,
   contacts,
   eventCompanies,
-  prospectuses,
 } from "@/lib/db/schema";
 import { logInteraction } from "@/lib/actions/interactions";
 import { changeStatus } from "@/lib/pipeline/change-status";
@@ -113,19 +114,8 @@ export async function draftOutreachEmail(
   }
 
   // ── Event prospectus ──────────────────────────────────────────────────────
-  const [prospectus] = await db
-    .select({
-      textContent: prospectuses.textContent,
-      fileName: prospectuses.fileName,
-    })
-    .from(prospectuses)
-    .where(
-      and(
-        eq(prospectuses.eventId, ec.eventId),
-        isNull(prospectuses.deletedAt),
-      ),
-    )
-    .limit(1);
+  const context = await getEventContext(ec.eventId);
+  const prospectus = context?.prospectus;
 
   if (!prospectus) {
     return {
@@ -136,7 +126,7 @@ export async function draftOutreachEmail(
   }
 
   // ── Build prompts ─────────────────────────────────────────────────────────
-  const systemPrompt = buildSystemPrompt(prospectus.textContent);
+  const systemPrompt = buildSystemPrompt(context, prospectus.textContent);
   const userPrompt = buildUserPrompt({
     company: {
       name: company.name,
@@ -265,8 +255,10 @@ export async function markEmailSent(
 
 // ── Prompt helpers ────────────────────────────────────────────────────────────
 
-function buildSystemPrompt(prospectusText: string): string {
+function buildSystemPrompt(event: EventContext, prospectusText: string): string {
   return `You are a sponsorship development professional writing outreach emails on behalf of a healthcare conference team. Your emails are read by senior executives and marketing directors at healthcare and life-sciences companies.
+
+${formatEventContext(event)}
 
 CONFERENCE PROSPECTUS (your primary source of facts):
 """
@@ -278,6 +270,10 @@ Rules for every email you write:
 - Never use "I hope this email finds you well", "reach out", "circle back", "touch base", "leverage", or "synergy"
 - Never describe your conference as "amazing", "unique", "world-class", or "once-in-a-lifetime"
 - Ground every claim about the conference in the prospectus (audience size, specialties, attendance numbers)
+- The goals, tiers and sponsor brief above are internal notes. Use their facts, but don't quote them or mention that they exist
+- Never present an attendance target as an actual number, and don't quote prices
+- Make it a two-way case in natural prose: what this company gains, what the NPs and PAs attending gain from having them there, and how it helps a stated event goal. Skip any of these you can't support with facts
+- Write for the recipient's job. Marketing cares about reach and the right audience; medical affairs and education care about clinical learning; partnerships and executives care about strategic fit. Use the title given, or stay general if there is none
 - One clear ask per email — a brief call, not a signed contract
 - Keep it under 200 words in the body (not counting subject line)
 - Write in plain prose — no bullet points, no headers inside the email body

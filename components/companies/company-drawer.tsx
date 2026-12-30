@@ -535,6 +535,7 @@ function DrawerContent({
             hasProspectus={data.ai.hasProspectus}
             prospectusFileName={data.ai.prospectusFileName}
             isAdmin={isAdmin}
+            onChanged={onDataChanged}
           />
         )}
       </div>

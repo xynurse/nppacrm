@@ -8,7 +8,7 @@ test.describe("companies", () => {
     await login(page);
     await page.goto("/companies");
     await expect(
-      page.getByRole("heading", { name: /companies/i }),
+      page.getByRole("main").getByRole("heading", { name: /companies/i }),
     ).toBeVisible();
     await expect(page.locator("table").first()).toBeVisible();
   });

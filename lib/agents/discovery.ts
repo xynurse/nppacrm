@@ -2,25 +2,26 @@
  * Discovery Agent — finds NEW company sponsorship candidates for an event.
  *
  * Flow:
- *  1. Load event context (tiers, existing companies)
- *  2. Run 3 targeted Valyu searches
+ *  1. Load the event, its approved sponsor brief and known companies
+ *  2. Run the brief's searches (or three general ones without a brief)
  *  3. Call the model with full context → structured candidate list
  *  4. Persist agentRun + companySuggestions rows
  */
 
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
+import { formatEventContext } from "@/lib/ai/event-context";
 import { runAiObject } from "@/lib/ai/run";
 import { formatHitsForPrompt, valyuSearch } from "@/lib/ai/search";
 import { db } from "@/lib/db";
+import { normalizeCompanyName } from "@/lib/db/queries/duplicates";
+import { getEventContext } from "@/lib/db/queries/event-context";
 import {
   agentRuns,
   agentSchedules,
   companies,
   companySuggestions,
   eventCompanies,
-  events,
-  sponsorshipTiers,
 } from "@/lib/db/schema";
 
 // ---------------------------------------------------------------------------
@@ -56,8 +57,7 @@ const candidateSchema = z.object({
           .describe("Company website URL if known."),
         rationale: z
           .string()
-          .min(20)
-          .max(600)
+          .max(2000)
           .describe(
             "Why this company is a strong sponsorship candidate. Be specific about their relevance to NPs/PAs.",
           ),
@@ -86,6 +86,17 @@ export type DiscoveryCandidate = z.infer<
   typeof candidateSchema
 >["candidates"][number];
 
+/** Used until the event has an approved sponsor brief. */
+const DEFAULT_TARGETS = `Target industries:
+- Medical devices and equipment
+- Pharmaceuticals and biologics
+- Healthcare technology and EHR/EMR software
+- Medical education and CME providers
+- Healthcare staffing and recruiting
+- Clinical diagnostics and lab services
+- Health insurance and benefits
+- Medical publishing and reference tools`;
+
 // ---------------------------------------------------------------------------
 // Main runner
 // ---------------------------------------------------------------------------
@@ -113,41 +124,43 @@ export async function runDiscovery(opts: {
     // -----------------------------------------------------------------------
     // 1. Load event context
     // -----------------------------------------------------------------------
-    const [event] = await db
-      .select()
-      .from(events)
-      .where(eq(events.id, opts.eventId))
-      .limit(1);
-    if (!event) throw new Error("Event not found");
-
-    const tiers = await db
-      .select({ name: sponsorshipTiers.name, suggestedAmount: sponsorshipTiers.suggestedAmount })
-      .from(sponsorshipTiers)
-      .where(eq(sponsorshipTiers.eventId, opts.eventId))
-      .orderBy(sponsorshipTiers.displayOrder);
-
-    const existingRows = await db
-      .select({ name: companies.name })
-      .from(companies)
-      .innerJoin(eventCompanies, eq(companies.id, eventCompanies.companyId))
-      .where(
-        and(
-          eq(eventCompanies.eventId, opts.eventId),
-          isNull(eventCompanies.deletedAt),
-          isNull(companies.deletedAt),
+    const [context, tracked, suggested] = await Promise.all([
+      getEventContext(opts.eventId),
+      db
+        .select({ name: companies.name })
+        .from(companies)
+        .innerJoin(eventCompanies, eq(companies.id, eventCompanies.companyId))
+        .where(
+          and(
+            eq(eventCompanies.eventId, opts.eventId),
+            isNull(eventCompanies.deletedAt),
+            isNull(companies.deletedAt),
+          ),
         ),
-      );
-    const existingNames = new Set(existingRows.map((r) => r.name.toLowerCase()));
+      // Including dismissed ones: the team already said no.
+      db
+        .selectDistinct({ name: companySuggestions.companyName })
+        .from(companySuggestions)
+        .where(eq(companySuggestions.eventId, opts.eventId)),
+    ]);
+    if (!context) throw new Error("Event not found");
+    const { event, brief } = context;
+
+    const knownNames = [...suggested, ...tracked].map((r) => r.name);
+    const seen = new Set(knownNames.map(normalizeCompanyName));
 
     // -----------------------------------------------------------------------
-    // 2. Valyu searches — three angles on the same ICP
+    // 2. Web searches
     // -----------------------------------------------------------------------
     const year = new Date().getFullYear();
-    const searchQueries = [
+    const generalQueries = [
       `nurse practitioner physician assistant conference corporate sponsors medical companies ${year}`,
       `healthcare professional development NP PA education sponsorship medical device pharmaceutical`,
       `${event.name} sponsorship healthcare industry partners`,
     ];
+    const searchQueries = brief?.searchQueries.length
+      ? brief.searchQueries
+      : generalQueries;
 
     type SearchHit = { title: string; url: string; content: string };
     const searchResults = await Promise.all(
@@ -168,45 +181,22 @@ export async function runDiscovery(opts: {
     // -----------------------------------------------------------------------
     // 3. Build prompts
     // -----------------------------------------------------------------------
-    const tierSummary = tiers.length
-      ? tiers
-          .map((t) =>
-            t.suggestedAmount
-              ? `${t.name} ($${Number(t.suggestedAmount).toLocaleString()})`
-              : t.name,
-          )
-          .join(", ")
-      : "Standard, Premium, Title";
+    const systemPrompt = `You are a sponsorship research analyst for "${event.name}", a professional development conference for Nurse Practitioners (NPs) and Physician Assistants (PAs).
 
-    const existingList = [...existingNames].slice(0, 60).join(", ") || "(none yet)";
+${formatEventContext(context)}
 
-    const systemPrompt = `You are a sponsorship research analyst for "${event.name}".
+${brief ? "The approved sponsor brief decides who fits. Never suggest a company it says not to approach." : DEFAULT_TARGETS}
 
-This is a professional development conference for Nurse Practitioners (NPs) and Physician Assistants (PAs) — advanced practice healthcare providers in clinical settings across the US.
+Only suggest real, established companies. Give one concrete reason each would want this audience. Score honestly: 0.7 or higher means a genuine fit.`;
 
-Sponsorship tiers: ${tierSummary}
+    const userPrompt = `Identify 5–8 NEW companies that would be strong sponsors for ${event.name}, using the web research below.
 
-Companies already being prospected — DO NOT suggest these:
-${existingList}
-
-Target industries for new candidates:
-- Medical devices and equipment
-- Pharmaceuticals and biologics
-- Healthcare technology and EHR/EMR software
-- Medical education and CME providers
-- Healthcare staffing and recruiting
-- Clinical diagnostics and lab services
-- Health insurance and benefits
-- Medical publishing and reference tools
-
-Only suggest real, established companies with products or services directly relevant to NP/PA clinical practice. Score honestly — 0.7+ means a genuine ICP match.`;
-
-    const userPrompt = `Based on the web research below, identify 5–8 NEW companies that would be strong sponsorship candidates for ${event.name}.
-Each must be a real company NOT in the already-prospecting list. Prioritize companies with clear relevance to NP/PA practice.
+Already known. Do NOT suggest these:
+${knownNames.slice(0, 500).join(", ") || "(none yet)"}
 
 ${allHits.length > 0 ? formatHitsForPrompt(allHits) : "(no web context — use your knowledge of the healthcare sponsorship landscape)"}
 
-Return structured JSON with specific company names, industries, rationale, and match scores.`;
+Only list source URLs that appear in the research above.`;
 
     // -----------------------------------------------------------------------
     // 4. Model call
@@ -225,9 +215,13 @@ Return structured JSON with specific company names, industries, rationale, and m
     // -----------------------------------------------------------------------
     // 5. Filter out any duplicates the model produced anyway
     // -----------------------------------------------------------------------
-    const filtered = object.candidates.filter(
-      (c) => !existingNames.has(c.companyName.toLowerCase()),
-    );
+    const foundUrls = new Set(allHits.map((h) => h.url));
+    const filtered = object.candidates.filter((c) => {
+      const name = normalizeCompanyName(c.companyName);
+      if (!name || seen.has(name)) return false;
+      seen.add(name);
+      return true;
+    });
 
     // -----------------------------------------------------------------------
     // 6. Persist suggestions
@@ -243,7 +237,8 @@ Return structured JSON with specific company names, industries, rationale, and m
           website: c.website || null,
           rationale: c.rationale,
           matchScore: String(c.matchScore),
-          sourceUrls: c.sourceUrls.filter(Boolean),
+          // Drop any link the model made up.
+          sourceUrls: c.sourceUrls.filter((u) => foundUrls.has(u)),
           status: "pending" as const,
         })),
       );

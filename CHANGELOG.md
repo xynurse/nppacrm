@@ -2,6 +2,13 @@
 
 ## Active build (committed to main)
 
+### Sponsor brief, brief-led Discovery, two-way outreach copy _(2026-12-30)_
+- **Sponsor brief** on the Event page. "Analyze event" drafts it from the prospectus, goals and tiers; an admin edits and approves it. Only the approved version is used elsewhere, and replaced versions stay in the audit log. Migration **0021** (`event_briefs`) is **not applied to prod yet**.
+- **Discovery** runs the approved brief's searches and respects its exclusions. It no longer repeats companies it already suggested, including dismissed ones, and drops source links that weren't in the search results.
+- **Research and email drafts** use the event goals, tiers, brief and contact's role, and make the case for the sponsor, the attendees and the event.
+- Research results and reviewed suggestions update in the drawer without reopening it.
+- **Fixed pages not updating after a save.** A React bug in Next 15.5 left about half of refreshes on Event, Companies, Tasks and Dashboard unfinished. `components/app/transition-nudge.tsx` works around it.
+
 ### AI settings _(2026-12-30)_
 - **Admin → AI settings** (`/admin/ai`): model per feature, on/off switch, backup model, daily cap, a Test button and usage by feature, model and day. Migration **0020** (`ai_settings`, `ai_usage`) is **not applied to prod yet**; AI features use their defaults until then.
 - All AI calls go through `lib/ai/run.ts`, which checks the key, switch and cap, then records tokens and cost. Email drafts used to skip the cap and record no cost.

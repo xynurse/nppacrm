@@ -18,6 +18,7 @@ type Props = {
   hasProspectus: boolean;
   prospectusFileName: string | null;
   isAdmin: boolean;
+  onChanged: () => void;
 };
 
 const ALL_FIELDS: EnrichmentField[] = [
@@ -34,6 +35,7 @@ export function AiTab({
   hasProspectus,
   prospectusFileName,
   isAdmin,
+  onChanged,
 }: Props) {
   const [running, startRun] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -62,8 +64,9 @@ export function AiTab({
         setError(res.error);
       } else {
         setSuccessMessage(
-          `Generated ${res.suggestionCount} suggestion${res.suggestionCount === 1 ? "" : "s"}. Refresh the drawer to review.`,
+          `Generated ${res.suggestionCount} suggestion${res.suggestionCount === 1 ? "" : "s"}.`,
         );
+        onChanged();
       }
     });
   };
@@ -157,6 +160,7 @@ export function AiTab({
                       key={s.id}
                       suggestion={s}
                       isAdmin={isAdmin}
+                      onChanged={onChanged}
                     />
                   ))}
                 </div>
@@ -198,9 +202,11 @@ export function AiTab({
 function SuggestionRowItem({
   suggestion,
   isAdmin,
+  onChanged,
 }: {
   suggestion: SuggestionRow;
   isAdmin: boolean;
+  onChanged: () => void;
 }) {
   const [pending, startPending] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -213,6 +219,7 @@ function SuggestionRowItem({
     startPending(async () => {
       const res = await acceptSuggestion({ id: suggestion.id });
       if (!res.ok) setError(res.error);
+      else onChanged();
     });
   };
   const reject = () => {
@@ -220,6 +227,7 @@ function SuggestionRowItem({
     startPending(async () => {
       const res = await rejectSuggestion({ id: suggestion.id });
       if (!res.ok) setError(res.error);
+      else onChanged();
     });
   };
 

@@ -6,25 +6,24 @@
 
 ---
 
-2026-12-25 — Sponsor portal shipped (PR #27, mig 0018 applied). Gmail inbox + Vitest + two bug fixes shipped; **mig 0019 pending on prod**.
+2026-12-30 — AI settings, sponsor brief, brief-led Discovery and two-way outreach copy shipped. **Migrations 0019, 0020 and 0021 pending on prod.**
 
 ---
 
-## Deployment baseline
-`311bd81` — Gmail inbox, unit tests, filter and cron fixes.
+## Current git HEAD
+`main` = "chunk: sponsor brief, brief-led Discovery, two-way outreach copy" (parent `d0762e1` AI settings).
 Repo: `xynurse/nppacrm` · Prod: `nppacrm.vercel.app` (auto-deploys `main`) · Neon: `young-cell-40419191`.
 
 ---
 
-## Local verification
-Companies First Load 144 kB. All 46 unit and 9 Chromium tests passed. Local PostgreSQL migrations through 0019, signed-in inbox, and guest portal verified with synthetic data. See CHANGELOG.md.
-
 ## In progress
-Email inbox needs migration **0019** on prod, then the mailbox owner connects Gmail.
+No uncommitted work. AI plan: `docs/ai-sponsor-research-plan.md` (steps 2–4 built, step 1 waiting on the user, steps 5–6 not started).
 
 ---
 
 ## Known bugs / gaps
+- **No AI feature has run against a real model.** The 2026-12-30 checks used a fake Anthropic API. AI Gateway, Google and OpenAI models and Valyu search are untested; use the Test buttons on Admin → AI settings first.
+- React bug in Next 15.5 (still in 15.5.31): refreshes can suspend and never finish. `TransitionNudge` in the app layout works around it. Remove after moving to a Next version without it.
 - **Portal verified in a browser against a local Postgres, not on prod.** Prod check: confirmed company drawer → Generate link → open in a private window.
 - **Gmail sync tested with an emulated Gmail**, not a real Google account. First real run: check Apps Script → Executions for errors.
 - Contacts added later only match mail from the last ~2 hours onward; re-run `setup` in the script to pull 30 days again.
@@ -41,6 +40,9 @@ Email inbox needs migration **0019** on prod, then the mailbox owner connects Gm
 - BOUNCED / DEFERRED = tags, not pipeline statuses.
 - Sponsor portal = opaque token URL (`/sponsor/[token]`); store **SHA-256 only**; eligible statuses `committed` | `confirmed`; no multi-tenant auth product. Create / regenerate / revoke is **admin-only** (links share data outside the team). Proposal URLs must be http(s).
 - Email ingest = per-admin Google Apps Script push (read-only, exact contact match) into a **private review queue**; nothing reaches the team timeline until logged. Chosen because the mailbox is a busy work account; avoids OAuth verification and IMAP credentials.
+- All AI calls go through `lib/ai/run.ts` (`runAiObject` / `runAiText`). Don't call the AI SDK directly: the switch, cap, cost log and backup model live there.
+- `AI_DAILY_SPEND_CAP_USD` is the ceiling; the admin page can only lower it.
+- Other AI features read only the **approved** brief. Without one, Discovery uses its general searches.
 - `sonner` was never installed; use inline status messages.
 - Prod migrations may be applied by Claude **through the Neon MCP only when the user explicitly asks**.
 - Keep both export packs (user chose "merge 13").
@@ -56,10 +58,16 @@ Work one chunk per session. Prefer browser verify on a machine with login before
 2. Vercel → Environment Variables: add `CRON_SECRET`; tick Production on AI keys; redeploy.
 3. Rotate Neon owner password → update `DATABASE_URL` / `DATABASE_URL_UNPOOLED` in Vercel + `.env.local`.
 
-### 1. Email inbox go-live
+### 1. Prove the AI on prod
+Apply 0019–0021, upload the prospectus, test a model, analyze the event, approve the brief, run Discovery once and Research on one company. Check quality and cost on Admin → AI settings.
+
+### 2. Heat map, then Contact Finder
+Steps 5 and 6 of `docs/ai-sponsor-research-plan.md`. Start after step 1 shows the research is good.
+
+### 3. Email inbox go-live
 Apply 0019, connect Gmail, confirm the first sync. Possible follow-ups: ignore a whole thread, match by company domain, show thread grouping.
 
-### 2. Housekeeping
+### 4. Housekeeping
 Keep `tags` and `company_tags` intact. Duplicate merging reads and writes `companyTags` in `lib/actions/duplicates.ts`. Review production data and plan preservation before decommissioning.
 
 ### Considerations (not scheduled — Bonsai)
@@ -73,7 +81,9 @@ Proposal view tracking · fulfillment handoff · intake forms · fixed automatio
 |---|---|
 | 0000–0017 | ✅ applied (2026-11-24) |
 | 0018 `sponsor_portal_links` | ✅ applied (2026-12-25, Neon MCP) |
-| 0019 `email_connections`, `inbox_emails` | ❌ pending |
+| 0019 `email_connections`, `inbox_emails` | ❌ pending (checked 2026-12-30) |
+| 0020 `ai_settings`, `ai_usage` | ❌ pending |
+| 0021 `event_briefs` | ❌ pending |
 
 ---
 

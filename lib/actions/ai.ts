@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { del } from "@vercel/blob";
 import { enrichmentSchema } from "@/lib/ai/enrichment";
+import { formatEventContext, type EventContext } from "@/lib/ai/event-context";
 import { extractPdfText, estimateTokens } from "@/lib/ai/pdf";
 import { formatHitsForPrompt, valyuSearch } from "@/lib/ai/search";
 import { aiGate, runAiObject } from "@/lib/ai/run";
@@ -13,6 +14,7 @@ import { requireAdmin, requireSession } from "@/lib/auth";
 import { auditInsert, auditRows, recordAudit } from "@/lib/audit";
 import { db } from "@/lib/db";
 import { runAtomic } from "@/lib/db/batch";
+import { getEventContext } from "@/lib/db/queries/event-context";
 import {
   enrichmentJobs,
   enrichmentSuggestions,
@@ -208,20 +210,8 @@ export async function enrichSingle(
     .limit(1);
   if (!ec) return { ok: false, error: "Prospect not found" };
 
-  const [prospectus] = await db
-    .select({
-      id: prospectuses.id,
-      textContent: prospectuses.textContent,
-      fileName: prospectuses.fileName,
-    })
-    .from(prospectuses)
-    .where(
-      and(
-        eq(prospectuses.eventId, ec.eventId),
-        isNull(prospectuses.deletedAt),
-      ),
-    )
-    .limit(1);
+  const context = await getEventContext(ec.eventId);
+  const prospectus = context?.prospectus;
   if (!prospectus) {
     return {
       ok: false,
@@ -288,6 +278,7 @@ export async function enrichSingle(
 
     // Compose the prompt.
     const systemContext = buildSystemContext({
+      event: context,
       prospectusText: prospectus.textContent,
     });
 
@@ -485,12 +476,17 @@ export async function rejectSuggestion(raw: unknown): Promise<ActionResult> {
 // Prompt helpers
 // ---------------------------------------------------------------------------
 
-function buildSystemContext(opts: { prospectusText: string }): string {
+function buildSystemContext(opts: {
+  event: EventContext;
+  prospectusText: string;
+}): string {
   return `You are an outreach assistant for a healthcare conference sponsorship team.
 Your job is to draft short, factual, professional outreach copy for a specific
 prospect company. Use the conference prospectus below as your primary
 grounding. Never invent facts about the company; if you don't know
-something, say "based on publicly available info" or leave it out.
+something, leave it out.
+
+${formatEventContext(opts.event)}
 
 CONFERENCE PROSPECTUS (verbatim text extracted from PDF):
 """
@@ -500,8 +496,12 @@ ${opts.prospectusText.slice(0, 60_000)}
 Rules:
 - Write 1-3 sentences per field, plain prose, no markdown, no bullet points.
 - Avoid superlatives ("amazing", "perfect", "world-class").
-- Tie everything back to specifics from the prospectus (audience size,
-  benefits, target outcomes).
+- Tie everything back to specifics from the prospectus and sponsor brief
+  (audience size, benefits, target outcomes).
+- Show why it works for both sides: what this company gains, and what NPs,
+  PAs and the event gain from having them there. Connect it to an event goal
+  when one genuinely fits.
+- Never present an attendance target as an actual number.
 - If a field cannot be confidently drafted from the available context,
   omit that field from your output rather than making something up.
 `;

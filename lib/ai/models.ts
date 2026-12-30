@@ -6,6 +6,11 @@
 
 export const AI_FEATURES = [
   {
+    key: "brief",
+    label: "Sponsor brief",
+    hint: "Reads the prospectus and drafts who to approach",
+  },
+  {
     key: "enrich",
     label: "Research",
     hint: "Suggestions on a prospect's AI tab",

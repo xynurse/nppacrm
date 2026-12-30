@@ -14,6 +14,7 @@ import { listActiveEvents, listReviewersForEvent } from "@/lib/db/queries/events
 import { listTiersForEvent } from "@/lib/db/queries/companies";
 import { getDashboardMetrics } from "@/lib/db/queries/dashboard";
 import { getActiveProspectus } from "@/lib/db/queries/ai";
+import { getEventBriefs } from "@/lib/db/queries/event-briefs";
 import {
   getAverageDaysInStage,
   getCadenceBreakdown,
@@ -31,6 +32,7 @@ import {
   EventGoalsSection,
   EventMetricsTargetsSection,
 } from "@/components/event/event-profile-sections";
+import { EventBriefSection } from "@/components/event/event-brief-section";
 import { EventSwitcher } from "@/components/app/event-switcher";
 import { Button } from "@/components/ui/button";
 import { formatCurrency, formatDate } from "@/lib/format";
@@ -85,6 +87,7 @@ export default async function EventProfilePage() {
     reviewers,
     tiers,
     prospectus,
+    briefs,
   ] = await Promise.all([
     getRevenueRollup(activeEvent.id),
     getDashboardMetrics(activeEvent.id),
@@ -95,6 +98,7 @@ export default async function EventProfilePage() {
     listReviewersForEvent(activeEvent.id),
     listTiersForEvent(activeEvent.id),
     getActiveProspectus(activeEvent.id),
+    getEventBriefs(activeEvent.id),
   ]);
 
   const currency = revenue.currency;
@@ -204,6 +208,16 @@ export default async function EventProfilePage() {
           isAdmin={isAdmin}
         />
       </div>
+
+      <EventBriefSection
+        key={activeEvent.id}
+        eventId={activeEvent.id}
+        isAdmin={isAdmin}
+        ready={briefs.ready}
+        draft={isAdmin ? briefs.draft : null}
+        approved={briefs.approved}
+        currentProspectusId={prospectus?.id ?? null}
+      />
 
       {/* Fundraising / revenue */}
       <section className="surface-card p-4 dark:bg-zinc-900">

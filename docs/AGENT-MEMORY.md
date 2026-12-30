@@ -4,7 +4,7 @@
 > `SESSION-STATE.md` / `TODO.md` / `CHANGELOG.md` / the build prompt unless
 > this file is missing the fact you need. Prefer targeted greps over full-file reads.
 
-**Last updated:** 2026-12-25 (portal live; Gmail inbox + Vitest shipped; **mig 0019 pending on prod**)  
+**Last updated:** 2026-12-30 (AI settings + sponsor brief shipped; **migs 0019–0021 pending on prod**)  
 **Branch:** `main`  
 **Prod:** `nppacrm.vercel.app` · Repo: `xynurse/nppacrm`
 
@@ -27,6 +27,8 @@ Stack: Next 15 · Neon · Drizzle · Auth.js · Tailwind/shadcn · TanStack Tabl
 - Sponsor portal = **tokenized magic link** only (no multi-tenant auth). Eligible: `committed` | `confirmed`. Create/regenerate/revoke is admin-only.
 
 ## Shipped recently
+**2026-12-30:** AI settings (`/admin/ai`), metered AI wrapper `lib/ai/run.ts` (use it for every model call), sponsor brief on `/event`, brief-led Discovery, two-way outreach copy, fix for refreshes that never finished (`transition-nudge.tsx`). Migrations **0020** and **0021** still need a manual `pnpm db:migrate`. Plan: `docs/ai-sponsor-research-plan.md`.
+
 **2026-12-25:** Gmail inbox (`/admin/inbox`, `lib/email/*`, `app/api/email/ingest`) via per-admin Apps Script, private queue until logged · Vitest `pnpm test:unit` · OR-filter scoping fix · cron middleware fix. Migration **0019** still needs a manual `pnpm db:migrate`.
 
 **2026-12-11:** Sponsor self-service link — public `/sponsor/[token]` shows docs (prospectus + proposal URL), invoice/agreement/paid status, booth/reps. CRM: Generate / Regenerate / Revoke from company drawer Fulfillment. Migration **0018** `sponsor_portal_links` — applied to prod 2026-12-25.
@@ -38,7 +40,7 @@ Stack: Next 15 · Neon · Drizzle · Auth.js · Tailwind/shadcn · TanStack Tabl
 
 **Also:** Email helpers + export (#14) · forecast/fulfillment/dupes (#11) · mobile (#10) · rollover (#9) · light Attio (#8).
 
-**Prod DB:** **0000–0018 applied** (0018 on 2026-12-25). **0019 pending.** Next: 0020. Neon `nppacrm` = `young-cell-40419191`.
+**Prod DB:** **0000–0018 applied** (0018 on 2026-12-25). **0019–0021 pending.** Next: 0022. Neon `nppacrm` = `young-cell-40419191`.
 
 ## Deferred / not built
 - gallery · Pusher presence · sequences as DB objects · Stripe / e-sign / time tracking / Gantt.
@@ -54,6 +56,7 @@ Stack: Next 15 · Neon · Drizzle · Auth.js · Tailwind/shadcn · TanStack Tabl
 | Sponsor portal | `app/sponsor/[token]/` · `lib/db/queries/sponsor-portal.ts` · `lib/actions/sponsor-portal.ts` |
 | Tasks / calendar | `components/tasks/*` · `app/(app)/calendar/` |
 | Event | `app/(app)/event/page.tsx` · `components/event/*` · prospectus admin |
+| AI | `lib/ai/{models,run,gateway,spend,event-context}.ts` · `lib/actions/{ai-settings,event-briefs}.ts` |
 | Schema | `lib/db/schema/` · `lib/db/migrations/` |
 
 ## How to work in new chats

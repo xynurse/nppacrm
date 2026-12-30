@@ -21,3 +21,4 @@ export * from "./login-attempts";
 export * from "./sponsor-portal";
 export * from "./email-inbox";
 export * from "./ai-settings";
+export * from "./event-briefs";

@@ -13,9 +13,6 @@ import { requireAdmin } from "@/lib/auth";
 import { getAiSettings, getAiUsageSummary } from "@/lib/db/queries/ai-settings";
 import { env } from "@/lib/env";
 
-/** The Test button waits on a model call. */
-export const maxDuration = 300;
-
 export default async function AiSettingsPage() {
   await requireAdmin();
   const settings = await getAiSettings();

@@ -6,8 +6,12 @@ import {
 } from "@/lib/db/queries/notifications";
 import { BottomNav } from "@/components/app/bottom-nav";
 import { Sidebar } from "@/components/app/sidebar";
+import { TransitionNudge } from "@/components/app/transition-nudge";
 import { TopBar } from "@/components/app/top-bar";
 import { CommandProvider } from "@/components/command/command-provider";
+
+/** Server actions on these pages may wait on a slow model. */
+export const maxDuration = 300;
 
 export default async function AppLayout({
   children,
@@ -56,6 +60,7 @@ export default async function AppLayout({
           activeEventId={activeEvent?.id ?? null}
         />
       </div>
+      <TransitionNudge />
       <CommandProvider
         eventId={activeEvent?.id ?? null}
         isAdmin={session.user.role === "admin"}
