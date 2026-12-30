@@ -3,8 +3,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { aiConfigurationStatus } from "@/lib/ai/gateway";
-import { checkSpendCap } from "@/lib/ai/spend";
+import { aiGate } from "@/lib/ai/run";
 import { runDiscovery } from "@/lib/agents/discovery";
 import { runWatch } from "@/lib/agents/watch";
 import { requireAdmin } from "@/lib/auth";
@@ -69,17 +68,8 @@ export async function runDiscoveryAgent(
 
   const { eventId } = parsed.data;
 
-  // Gate on AI config
-  const aiStatus = aiConfigurationStatus();
-  if (!aiStatus.ok) return { ok: false, error: aiStatus.reason! };
-
-  // Gate on daily spend cap
-  const spend = await checkSpendCap();
-  if (!spend.ok)
-    return {
-      ok: false,
-      error: "Daily AI spend cap reached. Try again tomorrow.",
-    };
+  const gate = await aiGate("discovery");
+  if (!gate.ok) return gate;
 
   try {
     const result = await runDiscovery({
@@ -124,17 +114,8 @@ export async function runWatchAgent(
 
   const { eventId } = parsed.data;
 
-  // Gate on AI config
-  const aiStatus = aiConfigurationStatus();
-  if (!aiStatus.ok) return { ok: false, error: aiStatus.reason! };
-
-  // Gate on daily spend cap
-  const spend = await checkSpendCap();
-  if (!spend.ok)
-    return {
-      ok: false,
-      error: "Daily AI spend cap reached. Try again tomorrow.",
-    };
+  const gate = await aiGate("watch");
+  if (!gate.ok) return gate;
 
   try {
     const result = await runWatch({

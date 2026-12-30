@@ -4,18 +4,13 @@
  * Flow:
  *  1. Load event context (tiers, existing companies)
  *  2. Run 3 targeted Valyu searches
- *  3. Call Claude Opus with full context → structured candidate list
+ *  3. Call the model with full context → structured candidate list
  *  4. Persist agentRun + companySuggestions rows
  */
 
-import { generateObject } from "ai";
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
-import {
-  calculateCostUsd,
-  DEFAULT_MODEL_ID,
-  resolveModel,
-} from "@/lib/ai/gateway";
+import { runAiObject } from "@/lib/ai/run";
 import { formatHitsForPrompt, valyuSearch } from "@/lib/ai/search";
 import { db } from "@/lib/db";
 import {
@@ -98,10 +93,7 @@ export type DiscoveryCandidate = z.infer<
 export async function runDiscovery(opts: {
   eventId: string;
   triggeredBy: string | null;
-  modelId?: string;
 }): Promise<{ runId: string; count: number }> {
-  const modelId = opts.modelId ?? DEFAULT_MODEL_ID;
-
   // Create a run record immediately so the UI can reflect "running" state.
   const [run] = await db
     .insert(agentRuns)
@@ -217,38 +209,21 @@ ${allHits.length > 0 ? formatHitsForPrompt(allHits) : "(no web context — use y
 Return structured JSON with specific company names, industries, rationale, and match scores.`;
 
     // -----------------------------------------------------------------------
-    // 4. Claude inference
+    // 4. Model call
     // -----------------------------------------------------------------------
-    const model = await resolveModel(modelId);
-    const { object, usage } = await generateObject({
-      model,
-      schema: candidateSchema,
+    const {
+      value: object,
+      usage: { promptTokens, completionTokens, cachedPromptTokens },
+      costUsd,
+    } = await runAiObject("discovery", candidateSchema, {
       system: systemPrompt,
       prompt: userPrompt,
-      providerOptions: {
-        anthropic: { cacheControl: { type: "ephemeral" } },
-      },
-    });
-
-    const u = (usage ?? {}) as {
-      inputTokens?: number;
-      outputTokens?: number;
-      cachedInputTokens?: number;
-      promptTokens?: number;
-      completionTokens?: number;
-    };
-    const promptTokens = u.inputTokens ?? u.promptTokens ?? 0;
-    const completionTokens = u.outputTokens ?? u.completionTokens ?? 0;
-    const cachedPromptTokens = u.cachedInputTokens ?? 0;
-    const costUsd = calculateCostUsd({
-      model: modelId,
-      promptTokens,
-      cachedPromptTokens,
-      completionTokens,
+      userId: opts.triggeredBy,
+      eventId: opts.eventId,
     });
 
     // -----------------------------------------------------------------------
-    // 5. Filter out any duplicates Claude produced anyway
+    // 5. Filter out any duplicates the model produced anyway
     // -----------------------------------------------------------------------
     const filtered = object.candidates.filter(
       (c) => !existingNames.has(c.companyName.toLowerCase()),

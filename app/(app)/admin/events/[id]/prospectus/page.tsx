@@ -70,11 +70,11 @@ export default async function ProspectusAdminPage({
           />
         </ul>
         <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
-          Daily AI spend cap:{" "}
-          <code className="font-mono">
-            ${env.AI_DAILY_SPEND_CAP_USD.toFixed(2)}
-          </code>
-          . Adjust via <code className="font-mono">AI_DAILY_SPEND_CAP_USD</code> env.
+          Models, spend cap and usage are in{" "}
+          <Link href="/admin/ai" className="underline">
+            AI settings
+          </Link>
+          .
         </p>
       </section>
     </div>

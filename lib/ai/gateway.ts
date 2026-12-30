@@ -1,30 +1,34 @@
-import { generateObject, type LanguageModel } from "ai";
-import { z } from "zod";
+import type { LanguageModel } from "ai";
+import {
+  directAnthropicId,
+  normalizeModelId,
+  WATCH_DEFAULT_MODEL,
+  type AiAccess,
+  type AiFeature,
+} from "@/lib/ai/models";
 import { env } from "@/lib/env";
 
 /**
- * Returns true if at least one of the LLM credentials is configured.
- * Supports three auth paths:
- *  1. Explicit AI_GATEWAY_API_KEY
- *  2. Direct ANTHROPIC_API_KEY (local or Vercel Production)
- *  3. VERCEL_OIDC_TOKEN — injected by `vercel env pull` locally or when the
- *     deployment actually has OIDC wired for AI Gateway
+ * Which credentials this deployment has:
+ *  1. AI_GATEWAY_API_KEY, or VERCEL_OIDC_TOKEN (injected by `vercel env pull`
+ *     locally or when the deployment has OIDC wired) → AI Gateway
+ *  2. ANTHROPIC_API_KEY → the Anthropic API directly
  *
  * Do NOT treat bare `process.env.VERCEL` as configured — that made every
  * production deploy report "AI ready" and route through the Gateway with no
  * key, while ignoring a user-supplied ANTHROPIC_API_KEY.
  */
-function isAiConfigured(): boolean {
-  if (env.AI_GATEWAY_API_KEY || env.ANTHROPIC_API_KEY) return true;
-  if (process.env.VERCEL_OIDC_TOKEN) return true;
-  return false;
+export function aiAccess(): AiAccess {
+  if (env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN) return "gateway";
+  if (env.ANTHROPIC_API_KEY) return "anthropic";
+  return "none";
 }
 
 export function aiConfigurationStatus(): {
   ok: boolean;
   reason?: string;
 } {
-  if (isAiConfigured()) return { ok: true };
+  if (aiAccess() !== "none") return { ok: true };
   return {
     ok: false,
     reason:
@@ -32,156 +36,27 @@ export function aiConfigurationStatus(): {
   };
 }
 
-/**
- * Default model id for enrichment. Override via AI_MODEL_ID env var.
- * Format follows AI Gateway convention: "<provider>/<model>".
- * Examples: "anthropic/claude-sonnet-4-6", "anthropic/claude-opus-4-7".
- */
-export const DEFAULT_MODEL_ID = env.AI_MODEL_ID;
-
-/**
- * Pricing per 1M tokens (USD). Source of truth for cost calculation.
- * Keep aligned with the model ids we actually use. Numbers are conservative
- * upper bounds — if pricing changes upstream we'd rather over-report than
- * under-bill our daily spend cap.
- */
-const PRICING_PER_MILLION: Record<
-  string,
-  { input: number; cachedInput: number; output: number }
-> = {
-  "anthropic/claude-sonnet-4-6": { input: 3.0, cachedInput: 0.3, output: 15.0 },
-  "anthropic/claude-opus-4-7": { input: 15.0, cachedInput: 1.5, output: 75.0 },
-  "anthropic/claude-haiku-4-5": { input: 0.8, cachedInput: 0.08, output: 4.0 },
-};
-
-export function calculateCostUsd(opts: {
-  model: string;
-  promptTokens: number;
-  cachedPromptTokens?: number;
-  completionTokens: number;
-}): number {
-  const p =
-    PRICING_PER_MILLION[opts.model] ?? PRICING_PER_MILLION[DEFAULT_MODEL_ID];
-  if (!p) return 0;
-  const fresh = Math.max(0, opts.promptTokens - (opts.cachedPromptTokens ?? 0));
-  const cached = opts.cachedPromptTokens ?? 0;
-  const out = opts.completionTokens;
-  return (
-    (fresh * p.input + cached * p.cachedInput + out * p.output) / 1_000_000
-  );
+/** Model used until an admin picks one. Override with AI_MODEL_ID. */
+export function defaultModelId(feature?: AiFeature): string {
+  return feature === "watch"
+    ? WATCH_DEFAULT_MODEL
+    : normalizeModelId(env.AI_MODEL_ID);
 }
 
-/**
- * Resolve the AI SDK LanguageModel for a "provider/model" string.
- *
- * Prefer AI Gateway when an explicit gateway key or OIDC token is present.
- * Otherwise use the direct Anthropic provider when ANTHROPIC_API_KEY is set
- * — including on Vercel Production (do not require the Gateway).
- */
-export async function resolveModel(
-  modelId: string = DEFAULT_MODEL_ID,
-): Promise<LanguageModel> {
-  // Gateway path: AI SDK v6 accepts plain provider/model strings when the
-  // gateway is wired via AI_GATEWAY_API_KEY or VERCEL_OIDC_TOKEN.
-  if (env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN) {
-    return modelId as unknown as LanguageModel;
-  }
-  // Direct Anthropic — local and Vercel when only ANTHROPIC_API_KEY is set.
-  if (env.ANTHROPIC_API_KEY && modelId.startsWith("anthropic/")) {
+/** AI SDK model for a "provider/model" id, using whichever key is set. */
+export async function resolveModel(modelId: string): Promise<LanguageModel> {
+  const access = aiAccess();
+  // AI SDK v6 sends plain "provider/model" strings through the Gateway.
+  if (access === "gateway") return normalizeModelId(modelId);
+
+  const direct = directAnthropicId(modelId);
+  if (access === "anthropic" && direct) {
     const { anthropic } = await import("@ai-sdk/anthropic");
-    const stripped = modelId.slice("anthropic/".length);
-    return anthropic(stripped) as unknown as LanguageModel;
+    return anthropic(direct);
   }
   throw new Error(
-    "No AI credentials available. Set AI_GATEWAY_API_KEY or ANTHROPIC_API_KEY.",
+    access === "none"
+      ? "No AI credentials available. Set AI_GATEWAY_API_KEY or ANTHROPIC_API_KEY."
+      : `${modelId} needs AI Gateway. Set AI_GATEWAY_API_KEY.`,
   );
-}
-
-/**
- * Suggestion shape that the model must return.
- * Mirrors the four whitelisted outreach fields on eventCompany.
- */
-const enrichmentSchema = z.object({
-  suggestions: z
-    .array(
-      z.object({
-        field: z.enum([
-          "whyTheyShouldAttend",
-          "keyTalkingPoints",
-          "emailAngle",
-          "sponsorshipHook",
-        ]),
-        suggestion: z
-          .string()
-          .min(20)
-          .max(2000)
-          .describe("Plain-text draft for the field. No markdown."),
-        confidence: z
-          .number()
-          .min(0)
-          .max(1)
-          .describe("0-1, the model's confidence in the suggestion."),
-        reasoning: z
-          .string()
-          .min(10)
-          .max(500)
-          .describe("1-2 sentences explaining why this fits."),
-        sourceUrls: z
-          .array(z.url())
-          .max(8)
-          .describe("URLs cited from the web search results."),
-      }),
-    )
-    .min(1)
-    .max(4),
-});
-
-export type EnrichmentResult = z.infer<typeof enrichmentSchema>;
-
-export async function runEnrichment(opts: {
-  modelId?: string;
-  systemContext: string;
-  userPrompt: string;
-}): Promise<{
-  result: EnrichmentResult;
-  usage: {
-    promptTokens: number;
-    cachedPromptTokens: number;
-    completionTokens: number;
-  };
-  model: string;
-}> {
-  const modelId = opts.modelId ?? DEFAULT_MODEL_ID;
-  const model = await resolveModel(modelId);
-
-  const { object, usage } = await generateObject({
-    model,
-    schema: enrichmentSchema,
-    system: opts.systemContext,
-    prompt: opts.userPrompt,
-    // Modest output cap; suggestions are short.
-    providerOptions: {
-      anthropic: {
-        // Cache the system block; helps repeated calls within 5 min window.
-        cacheControl: { type: "ephemeral" },
-      },
-    },
-  });
-
-  const u = (usage ?? {}) as {
-    inputTokens?: number;
-    outputTokens?: number;
-    cachedInputTokens?: number;
-    promptTokens?: number;
-    completionTokens?: number;
-  };
-  return {
-    result: object,
-    model: modelId,
-    usage: {
-      promptTokens: u.inputTokens ?? u.promptTokens ?? 0,
-      cachedPromptTokens: u.cachedInputTokens ?? 0,
-      completionTokens: u.outputTokens ?? u.completionTokens ?? 0,
-    },
-  };
 }

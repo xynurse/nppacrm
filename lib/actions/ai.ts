@@ -5,15 +5,10 @@ import { and, eq, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { del } from "@vercel/blob";
-import {
-  DEFAULT_MODEL_ID,
-  aiConfigurationStatus,
-  calculateCostUsd,
-  runEnrichment,
-} from "@/lib/ai/gateway";
+import { enrichmentSchema } from "@/lib/ai/enrichment";
 import { extractPdfText, estimateTokens } from "@/lib/ai/pdf";
 import { formatHitsForPrompt, valyuSearch } from "@/lib/ai/search";
-import { checkSpendCap } from "@/lib/ai/spend";
+import { aiGate, runAiObject } from "@/lib/ai/run";
 import { requireAdmin, requireSession } from "@/lib/auth";
 import { auditInsert, auditRows, recordAudit } from "@/lib/audit";
 import { db } from "@/lib/db";
@@ -202,19 +197,8 @@ export async function enrichSingle(
   const parsed = enrichSingleSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, error: "Invalid input" };
 
-  const ai = aiConfigurationStatus();
-  if (!ai.ok) {
-    return { ok: false, error: ai.reason ?? "AI not configured" };
-  }
-
-  // Daily spend cap pre-flight.
-  const cap = await checkSpendCap();
-  if (!cap.ok) {
-    return {
-      ok: false,
-      error: `Daily AI spend cap reached ($${cap.spentUsd.toFixed(2)} / $${cap.capUsd.toFixed(2)}). Try again tomorrow or raise AI_DAILY_SPEND_CAP_USD.`,
-    };
-  }
+  const gate = await aiGate("enrich");
+  if (!gate.ok) return gate;
 
   // Load the prospect record + active prospectus.
   const [ec] = await db
@@ -284,7 +268,7 @@ export async function enrichSingle(
     .values({
       eventCompanyId: parsed.data.eventCompanyId,
       status: "running",
-      model: DEFAULT_MODEL_ID,
+      model: gate.model,
       startedAt: new Date(),
       requestedBy: session.user.id,
     })
@@ -323,22 +307,23 @@ export async function enrichSingle(
       userContext: parsed.data.userContext?.trim() || null,
     });
 
-    const { result, usage, model } = await runEnrichment({
-      systemContext,
-      userPrompt,
-    });
-
-    const cost = calculateCostUsd({
+    const {
+      value: result,
+      usage,
       model,
-      promptTokens: usage.promptTokens,
-      cachedPromptTokens: usage.cachedPromptTokens,
-      completionTokens: usage.completionTokens,
+      costUsd: cost,
+    } = await runAiObject("enrich", enrichmentSchema, {
+      system: systemContext,
+      prompt: userPrompt,
+      userId: session.user.id,
+      eventId: ec.eventId,
     });
 
     await db
       .update(enrichmentJobs)
       .set({
         status: "succeeded",
+        model,
         promptTokens: usage.promptTokens,
         completionTokens: usage.completionTokens,
         cachedPromptTokens: usage.cachedPromptTokens,

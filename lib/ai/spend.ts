@@ -1,39 +1,45 @@
-import { and, eq, gte, sql } from "drizzle-orm";
+import { and, gte, inArray, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { agentRuns, auditLog, enrichmentJobs } from "@/lib/db/schema";
+import { isUndefinedTableError } from "@/lib/db/errors";
+import { agentRuns, aiUsage, auditLog, enrichmentJobs } from "@/lib/db/schema";
 import { env } from "@/lib/env";
+import type { AiSettings } from "@/lib/schemas/ai-settings";
 
-/**
- * Sum AI spend since the start of today (UTC) across enrichment jobs, agent
- * runs, and NL-update proposes (cost lives in the audit row).
- */
-async function spendToday(): Promise<number> {
-  const startOfDay = new Date();
-  startOfDay.setUTCHours(0, 0, 0, 0);
+function startOfDayUtc(): Date {
+  const d = new Date();
+  d.setUTCHours(0, 0, 0, 0);
+  return d;
+}
 
-  const [[jobs], [agents], [nl]] = await Promise.all([
+/** Every model call, from `ai_usage`. Zero until migration 0020 is applied. */
+async function meteredSpend(since: Date): Promise<number> {
+  try {
+    const [row] = await db
+      .select({ total: sql<string>`coalesce(sum(${aiUsage.costUsd}), 0)` })
+      .from(aiUsage)
+      .where(gte(aiUsage.createdAt, since));
+    return Number(row?.total ?? 0);
+  } catch (err) {
+    if (isUndefinedTableError(err)) return 0;
+    throw err;
+  }
+}
+
+/** Costs kept on job, run and audit rows. The only record before 0020. */
+async function recordedSpend(since: Date): Promise<number> {
+  const [[jobs], [agents], [audited]] = await Promise.all([
     db
       .select({
         total: sql<string>`coalesce(sum(${enrichmentJobs.costUsd}), 0)`,
       })
       .from(enrichmentJobs)
-      .where(
-        and(
-          gte(enrichmentJobs.createdAt, startOfDay),
-          sql`${enrichmentJobs.status} in ('running', 'succeeded')`,
-        ),
-      ),
+      .where(gte(enrichmentJobs.createdAt, since)),
     db
       .select({
         total: sql<string>`coalesce(sum(${agentRuns.costUsd}), 0)`,
       })
       .from(agentRuns)
-      .where(
-        and(
-          gte(agentRuns.createdAt, startOfDay),
-          sql`${agentRuns.status} in ('running', 'completed')`,
-        ),
-      ),
+      .where(gte(agentRuns.createdAt, since)),
     db
       .select({
         total: sql<string>`coalesce(sum((${auditLog.changes}->>'costUsd')::numeric), 0)`,
@@ -41,27 +47,41 @@ async function spendToday(): Promise<number> {
       .from(auditLog)
       .where(
         and(
-          eq(auditLog.action, "ai.nl_update_propose"),
-          gte(auditLog.createdAt, startOfDay),
+          inArray(auditLog.action, [
+            "ai.nl_update_propose",
+            "ai.test",
+            "email.draft",
+          ]),
+          gte(auditLog.createdAt, since),
         ),
       ),
   ]);
-
   return (
-    Number(jobs?.total ?? 0) + Number(agents?.total ?? 0) + Number(nl?.total ?? 0)
+    Number(jobs?.total ?? 0) +
+    Number(agents?.total ?? 0) +
+    Number(audited?.total ?? 0)
   );
 }
 
-/**
- * Returns true if we're under the daily cap, otherwise false + the remaining
- * spend so the caller can render a clean error.
- */
-export async function checkSpendCap(): Promise<{
-  ok: boolean;
-  spentUsd: number;
-  capUsd: number;
-}> {
-  const spentUsd = await spendToday();
-  const capUsd = env.AI_DAILY_SPEND_CAP_USD;
+/** An admin can lower the cap; the environment sets the most it can be. */
+export function effectiveCapUsd(settings: Pick<AiSettings, "global">): number {
+  return Math.min(
+    settings.global.dailyCapUsd ?? env.AI_DAILY_SPEND_CAP_USD,
+    env.AI_DAILY_SPEND_CAP_USD,
+  );
+}
+
+/** Spend since midnight UTC against the daily cap. */
+export async function checkSpendCap(
+  settings: Pick<AiSettings, "global">,
+): Promise<{ ok: boolean; spentUsd: number; capUsd: number }> {
+  const since = startOfDayUtc();
+  const [metered, recorded] = await Promise.all([
+    meteredSpend(since),
+    recordedSpend(since),
+  ]);
+  // The two overlap, so take the larger instead of adding them.
+  const spentUsd = Math.max(metered, recorded);
+  const capUsd = effectiveCapUsd(settings);
   return { ok: spentUsd < capUsd, spentUsd, capUsd };
 }

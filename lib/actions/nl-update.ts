@@ -3,14 +3,10 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import {
-  aiConfigurationStatus,
-  calculateCostUsd,
-} from "@/lib/ai/gateway";
-import {
   runNlUpdate,
   type NlProspect,
 } from "@/lib/ai/nl-update";
-import { checkSpendCap } from "@/lib/ai/spend";
+import { aiGate } from "@/lib/ai/run";
 import { revalidatePath } from "next/cache";
 import { requireSession } from "@/lib/auth";
 import { changeStatus } from "@/lib/pipeline/change-status";
@@ -108,16 +104,8 @@ export async function proposeNlUpdate(raw: unknown): Promise<
     return { ok: false, error: "Enter some text to parse." };
   }
 
-  const ai = aiConfigurationStatus();
-  if (!ai.ok) return { ok: false, error: ai.reason ?? "AI not configured" };
-
-  const cap = await checkSpendCap();
-  if (!cap.ok) {
-    return {
-      ok: false,
-      error: `Daily AI spend cap reached ($${cap.spentUsd.toFixed(2)} / $${cap.capUsd.toFixed(2)}). Try again tomorrow or raise AI_DAILY_SPEND_CAP_USD.`,
-    };
-  }
+  const gate = await aiGate("quick_update");
+  if (!gate.ok) return gate;
 
   const eventId = await resolveActiveEventId(session.user.activeEventId);
   if (!eventId) return { ok: false, error: "No active event." };
@@ -159,15 +147,12 @@ export async function proposeNlUpdate(raw: unknown): Promise<
       prospects,
       userText: parsed.data.text,
       todayIso: new Date().toISOString().slice(0, 10),
+      userId: session.user.id,
+      eventId,
     });
-    result = run.result;
+    result = run.value;
     model = run.model;
-    costUsd = calculateCostUsd({
-      model: run.model,
-      promptTokens: run.usage.promptTokens,
-      cachedPromptTokens: run.usage.cachedPromptTokens,
-      completionTokens: run.usage.completionTokens,
-    });
+    costUsd = run.costUsd;
   } catch (err) {
     return {
       ok: false,

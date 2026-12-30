@@ -1,11 +1,10 @@
-import { generateObject } from "ai";
 import { z } from "zod";
 import {
   INTERACTION_TYPE_VALUES,
   PROSPECT_PRIORITY_VALUES,
   PROSPECT_STATUS_VALUES,
 } from "@/lib/db/schema";
-import { DEFAULT_MODEL_ID, resolveModel } from "@/lib/ai/gateway";
+import { runAiObject } from "@/lib/ai/run";
 
 /**
  * Natural-language "AI quick update" — parses an informal outreach recap into
@@ -83,8 +82,6 @@ const nlUpdateSchema = z.object({
     .describe("Company mentions that did NOT confidently map to a prospect."),
 });
 
-export type NlUpdateResult = z.infer<typeof nlUpdateSchema>;
-
 export type NlProspect = {
   id: string;
   name: string;
@@ -140,19 +137,9 @@ export async function runNlUpdate(opts: {
   prospects: NlProspect[];
   userText: string;
   todayIso: string;
-  modelId?: string;
-}): Promise<{
-  result: NlUpdateResult;
-  usage: {
-    promptTokens: number;
-    cachedPromptTokens: number;
-    completionTokens: number;
-  };
-  model: string;
-}> {
-  const modelId = opts.modelId ?? DEFAULT_MODEL_ID;
-  const model = await resolveModel(modelId);
-
+  userId: string;
+  eventId: string;
+}) {
   const userPrompt = `TODAY: ${opts.todayIso}
 
 PROSPECT LIST (the only companies you may match against):
@@ -165,27 +152,10 @@ ${opts.userText.slice(0, 12_000)}
 
 Return matches (with copied ids) and any unmatched mentions.`;
 
-  const { object, usage } = await generateObject({
-    model,
-    schema: nlUpdateSchema,
+  return runAiObject("quick_update", nlUpdateSchema, {
     system: SYSTEM_PROMPT,
     prompt: userPrompt,
+    userId: opts.userId,
+    eventId: opts.eventId,
   });
-
-  const u = (usage ?? {}) as {
-    inputTokens?: number;
-    outputTokens?: number;
-    cachedInputTokens?: number;
-    promptTokens?: number;
-    completionTokens?: number;
-  };
-  return {
-    result: object,
-    model: modelId,
-    usage: {
-      promptTokens: u.inputTokens ?? u.promptTokens ?? 0,
-      cachedPromptTokens: u.cachedInputTokens ?? 0,
-      completionTokens: u.outputTokens ?? u.completionTokens ?? 0,
-    },
-  };
 }

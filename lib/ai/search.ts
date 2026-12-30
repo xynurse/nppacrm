@@ -58,6 +58,7 @@ export async function valyuSearch(opts: {
     });
 
     if (!res.ok) {
+      console.error("Valyu search failed", res.status);
       return { hits: [], callCount: 1 };
     }
 
@@ -87,7 +88,8 @@ export async function valyuSearch(opts: {
       }));
 
     return { hits, callCount: 1 };
-  } catch {
+  } catch (err) {
+    console.error("Valyu search failed", err);
     return { hits: [], callCount: 1 };
   }
 }

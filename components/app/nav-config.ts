@@ -14,6 +14,7 @@ import {
   LayoutDashboard,
   Search,
   Settings,
+  Sparkles,
   Users,
 } from "lucide-react";
 
@@ -45,6 +46,7 @@ export const adminNav: NavItem[] = [
   { href: "/admin/inbox", label: "Email inbox", Icon: Inbox },
   { href: "/admin/events", label: "Events", Icon: Settings },
   { href: "/admin/duplicates", label: "Duplicates", Icon: GitMerge },
+  { href: "/admin/ai", label: "AI settings", Icon: Sparkles },
   { href: "/admin/users", label: "Users", Icon: Users },
   { href: "/admin/audit", label: "Audit Log", Icon: History },
 ];

@@ -2,6 +2,13 @@
 
 ## Active build (committed to main)
 
+### AI settings _(2026-12-30)_
+- **Admin → AI settings** (`/admin/ai`): model per feature, on/off switch, backup model, daily cap, a Test button and usage by feature, model and day. Migration **0020** (`ai_settings`, `ai_usage`) is **not applied to prod yet**; AI features use their defaults until then.
+- All AI calls go through `lib/ai/run.ts`, which checks the key, switch and cap, then records tokens and cost. Email drafts used to skip the cap and record no cost.
+- Corrected model prices and ids. The default Claude id used a dash where AI Gateway expects a dot.
+- Watch reports a failure when every company fails instead of showing a successful run with no results.
+- Working plan for the AI sponsor research features: `docs/ai-sponsor-research-plan.md`.
+
 ### Companies performance and verification (local)
 
 - Companies First Load JS fell from 229 to 144 kB in the offline production build. The table renders native rows and limits bulk actions to visible results. The file upload client loads on demand.

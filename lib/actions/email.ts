@@ -3,12 +3,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { generateText } from "ai";
-import {
-  aiConfigurationStatus,
-  resolveModel,
-  DEFAULT_MODEL_ID,
-} from "@/lib/ai/gateway";
+import { aiGate, runAiText } from "@/lib/ai/run";
 import { requireSession } from "@/lib/auth";
 import { recordAudit } from "@/lib/audit";
 import { db } from "@/lib/db";
@@ -47,13 +42,8 @@ export async function draftOutreachEmail(
   const parsed = draftSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, error: "Invalid input" };
 
-  const ai = aiConfigurationStatus();
-  if (!ai.ok) {
-    return {
-      ok: false,
-      error: "AI is not configured. Ask your admin to set up the AI Gateway.",
-    };
-  }
+  const gate = await aiGate("email");
+  if (!gate.ok) return gate;
 
   // ── Load the prospect record ──────────────────────────────────────────────
   const [ec] = await db
@@ -161,17 +151,11 @@ export async function draftOutreachEmail(
 
   // ── Call the model ────────────────────────────────────────────────────────
   try {
-    const model = await resolveModel(DEFAULT_MODEL_ID);
-    const { text } = await generateText({
-      model,
+    const { value: text, model, costUsd } = await runAiText("email", {
       system: systemPrompt,
       prompt: userPrompt,
-      maxOutputTokens: 800,
-      providerOptions: {
-        anthropic: {
-          cacheControl: { type: "ephemeral" },
-        },
-      },
+      userId: session.user.id,
+      eventId: ec.eventId,
     });
 
     // The model returns "SUBJECT: ...\n\nBODY:\n..." — parse it out.
@@ -183,7 +167,7 @@ export async function draftOutreachEmail(
       action: "email.draft",
       entityType: "eventCompany",
       entityId: parsed.data.eventCompanyId,
-      changes: { companyName: company.name },
+      changes: { companyName: company.name, model, costUsd },
     });
 
     return {

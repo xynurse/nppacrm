@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
-import { aiConfigurationStatus } from "@/lib/ai/gateway";
-import { checkSpendCap } from "@/lib/ai/spend";
+import { aiGate } from "@/lib/ai/run";
 import { failStaleAgentRuns } from "@/lib/agents/stale";
 import { runWatch } from "@/lib/agents/watch";
 import { mapPool } from "@/lib/async/map-pool";
@@ -32,25 +31,10 @@ export async function GET(req: Request) {
 
   await failStaleAgentRuns();
 
-  // ── Gate on AI config ───────────────────────────────────────────────────────
-  const aiStatus = aiConfigurationStatus();
-  if (!aiStatus.ok) {
-    return NextResponse.json(
-      { error: "AI not configured", reason: aiStatus.reason },
-      { status: 503 },
-    );
-  }
-
-  const spend = await checkSpendCap();
-  if (!spend.ok) {
-    return NextResponse.json(
-      {
-        error: "Daily AI spend cap reached",
-        spentUsd: spend.spentUsd,
-        capUsd: spend.capUsd,
-      },
-      { status: 429 },
-    );
+  // ── Credentials, admin switch, daily cap ────────────────────────────────────
+  const gate = await aiGate("watch");
+  if (!gate.ok) {
+    return NextResponse.json({ error: gate.error }, { status: 503 });
   }
 
   // ── Find events with watch enabled ──────────────────────────────────────────

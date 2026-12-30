@@ -3,21 +3,17 @@
  *
  * For each active prospect it:
  *  1. Runs a targeted Valyu search for recent news / funding / leadership changes
- *  2. Asks Claude Haiku to assess whether the signal is relevant to sponsorship outreach
+ *  2. Asks the model to assess whether the signal is relevant to sponsorship outreach
  *  3. If a real signal is found, creates a follow-up task on the company so the
  *     team is notified in their normal workflow
  *
- * Designed to be cheap: Haiku is used (not Sonnet/Opus), up to MAX_COMPANIES
+ * Designed to be cheap: a small model by default, up to MAX_COMPANIES
  * per run, and companies contacted in the last 7 days are skipped.
  */
 
-import { generateObject } from "ai";
 import { and, asc, eq, isNull, lt, ne, or } from "drizzle-orm";
 import { z } from "zod";
-import {
-  calculateCostUsd,
-  resolveModel,
-} from "@/lib/ai/gateway";
+import { runAiObject } from "@/lib/ai/run";
 import { formatHitsForPrompt, valyuSearch } from "@/lib/ai/search";
 import { mapPool } from "@/lib/async/map-pool";
 import { db } from "@/lib/db";
@@ -30,7 +26,6 @@ import {
   tasks,
 } from "@/lib/db/schema";
 
-const WATCH_MODEL = "anthropic/claude-haiku-4-5";
 const MAX_COMPANIES = 10; // cap per run to control costs
 const SKIP_RECENT_DAYS = 7; // skip companies contacted this recently
 const PROSPECT_CONCURRENCY = 3;
@@ -98,6 +93,8 @@ export async function runWatch(opts: {
   let totalCachedTokens = 0;
   let totalSearchCalls = 0;
   let totalCostUsd = 0;
+  let assessed = 0;
+  let lastError: string | null = null;
 
   try {
     // ── Load event ──────────────────────────────────────────────────────────
@@ -144,7 +141,6 @@ export async function runWatch(opts: {
       .orderBy(asc(eventCompanies.lastContactedAt))
       .limit(maxCompanies);
 
-    const model = await resolveModel(WATCH_MODEL);
     const year = new Date().getFullYear();
 
     await mapPool(prospects, PROSPECT_CONCURRENCY, async (prospect) => {
@@ -178,38 +174,22 @@ export async function runWatch(opts: {
           searchContext: formatHitsForPrompt(search.hits),
         });
 
-        const { object, usage } = await generateObject({
-          model,
-          schema: signalSchema,
+        const {
+          value: object,
+          usage,
+          costUsd,
+        } = await runAiObject("watch", signalSchema, {
           system: systemPrompt,
           prompt: userPrompt,
+          userId: opts.triggeredBy,
+          eventId: opts.eventId,
           abortSignal: signal,
-          providerOptions: {
-            anthropic: { cacheControl: { type: "ephemeral" } },
-          },
         });
-
-        const u = usage as {
-          inputTokens?: number;
-          outputTokens?: number;
-          cachedInputTokens?: number;
-          promptTokens?: number;
-          completionTokens?: number;
-        };
-        const prompt = u.inputTokens ?? u.promptTokens ?? 0;
-        const completion = u.outputTokens ?? u.completionTokens ?? 0;
-        const cached = u.cachedInputTokens ?? 0;
-        totalPromptTokens += prompt;
-        totalCompletionTokens += completion;
-        totalCachedTokens += cached;
-
-        const companyCost = calculateCostUsd({
-          model: WATCH_MODEL,
-          promptTokens: prompt,
-          cachedPromptTokens: cached,
-          completionTokens: completion,
-        });
-        totalCostUsd += companyCost;
+        assessed++;
+        totalPromptTokens += usage.promptTokens;
+        totalCompletionTokens += usage.completionTokens;
+        totalCachedTokens += usage.cachedPromptTokens;
+        totalCostUsd += costUsd;
 
         // ── Create task if signal found ──────────────────────────────────
         if (object.hasSignal && object.summary) {
@@ -247,14 +227,17 @@ export async function runWatch(opts: {
 
           tasksCreated++;
         }
-      } catch {
-        // Per-company errors shouldn't abort the whole run
+      } catch (err) {
+        // One company's error shouldn't abort the whole run
+        lastError = err instanceof Error ? err.message : String(err);
       }
     });
 
     if (signal?.aborted) {
       throw new Error("Watch run aborted");
     }
+    // Every company failed (bad key, cap reached): don't report success.
+    if (assessed === 0 && lastError) throw new Error(lastError);
 
     // ── Update run record ────────────────────────────────────────────────────
     await db
