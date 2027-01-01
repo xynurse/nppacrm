@@ -23,3 +23,4 @@ export * from "./email-inbox";
 export * from "./ai-settings";
 export * from "./event-briefs";
 export * from "./sponsor-scores";
+export * from "./follow-ups";

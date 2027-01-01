@@ -2,6 +2,12 @@
 
 ## Active build (committed to main)
 
+### Follow-up automation (local)
+- Admins can preview eligible companies in Playbooks, run once, or enable a daily check per event. Choose 7, 14 or 30 calendar days since last contact. A later next action takes precedence.
+- Tasks inherit priority and active ownership, with an event-local due date of today. Closed prospects, deferred or bounced companies, open tasks, ended events and missing dates are excluded.
+- Migration 0023 stores rules and claims. One database statement claims each trigger, creates its task and records the audit entry. Pausing leaves existing tasks in place. A completed or deleted reminder stays suppressed until a new trigger.
+- The daily endpoint requires CRON_SECRET and runs at 13:00 UTC. All schedules start disabled.
+
 ### Sponsor research and company views (local)
 - Admin → Sponsor research ranks reviewed scores for the active event. Migration 0022 adds one scorecard per event company. Manual scoring needs no AI credentials.
 - AI scoring and Contact Finder use the approved event brief and separate metered model settings. Contact Finder searches public sources by role and checks quoted names and titles against the returned snippets. Admins review each suggestion. Source URLs and quotes are recorded in the audit log on approval.

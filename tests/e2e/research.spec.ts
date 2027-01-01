@@ -21,6 +21,10 @@ test("gallery cards open company details", async ({ page }) => {
   await page.goto("/companies");
   await page.getByRole("link", { name: "Gallery view" }).click();
   await expect(page).toHaveURL(/layout=gallery/);
+  await page.getByRole("link", { name: "Table view" }).click();
+  await expect(page.locator("table").first()).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("link", { name: "Table view" })).toBeVisible();
   await page
     .getByRole("button", { name: /Next action / })
     .first()

@@ -3,7 +3,7 @@
 Living roadmap. See `docs/SESSION-STATE.md` for the authoritative current
 state including in-progress work and known bugs.
 
-Latest on main: sponsor self-service link (PR #27), Gmail inbox, Vitest (2026-12-25), AI settings and sponsor brief (2026-12-30). **Prod DB: 0000–0018 applied; 0019–0022 pending.** Next migration: 0023.
+Latest on main: sponsor self-service link (PR #27), Gmail inbox, Vitest (2026-12-25), AI settings and sponsor brief (2026-12-30). **Prod DB: 0000–0018 applied; 0019–0023 pending.** Next migration: 0024.
 
 **Considerations (Bonsai — not scheduled):** proposal view tracking · fulfillment board handoff · intake forms · fixed automations · meeting→CRM. See AGENT-MEMORY.
 
@@ -17,7 +17,7 @@ Latest on main: sponsor self-service link (PR #27), Gmail inbox, Vitest (2026-12
 - [ ] **(user, manual)** Rotate Neon owner password → update Vercel `DATABASE_URL*`
 - [ ] **(user)** Browser spot-check: Generate portal link on confirmed sponsor → open `/sponsor/[token]`
 - [x] Inbound email (NPB-6) — Gmail sync + review inbox, code shipped 2026-12-25
-- [ ] Prod migrations **0019** (email inbox), **0020** (AI settings), **0021** (sponsor brief), **0022** (sponsor scores)
+- [ ] Prod migrations **0019** (email inbox), **0020** (AI settings), **0021** (sponsor brief), **0022** (sponsor scores), **0023** (follow-ups)
 - [x] AI settings, sponsor brief, brief-led Discovery, two-way outreach copy — shipped 2026-12-30
 - [ ] **(user)** Upload the prospectus, then prove the AI on prod (plan step 1)
 - [x] Heat map (step 5) — Admin → Sponsor research, migration 0022
@@ -353,7 +353,8 @@ From the original spec's "v2 (later)" list, never chunked:
 
 - [ ] Email send + IMAP sync (Resend)
 - [ ] Google Calendar sync
-- [ ] Workflow automations (when X happens, do Y)
+- [x] Opt-in follow-up reminders for due next actions and overdue contact (Playbooks)
+- [ ] General workflow automations (when X happens, do Y)
 - [ ] Public read-only share links
 - [ ] Custom objects beyond the built-ins
 - [ ] Two-factor auth

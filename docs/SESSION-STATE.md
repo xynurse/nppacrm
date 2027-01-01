@@ -17,6 +17,7 @@ Repo: `xynurse/nppacrm` · Prod: `nppacrm.vercel.app` (auto-deploys `main`) · N
 ---
 
 ## In progress
+Playbooks has an admin-only follow-up preview, manual run and per-event daily schedule. Off by default. Daily runs use the authenticated cron endpoint at 13:00 UTC. No outbound email.
 Sponsor research, gallery and activity calendars implemented locally. AI plan steps 2–6 built. Live quality and cost validation remains pending.
 
 ---
@@ -59,7 +60,7 @@ Work one chunk per session. Prefer browser verify on a machine with login before
 3. Rotate Neon owner password → update `DATABASE_URL` / `DATABASE_URL_UNPOOLED` in Vercel + `.env.local`.
 
 ### 1. Prove the AI on prod
-Apply 0019–0022, upload the prospectus, test a model, analyze the event, approve the brief, run Discovery once and Research on one company. Check quality and cost on Admin → AI settings.
+Apply 0019–0023, upload the prospectus, test a model, analyze the event, approve the brief, run Discovery once and Research on one company. Check quality and cost on Admin → AI settings.
 
 ### 2. Heat map, then Contact Finder
 After validating the approved brief, compare suggested ratings to known sponsors and verify contact matches against the linked public sources.
@@ -85,6 +86,7 @@ Proposal view tracking · fulfillment handoff · intake forms · fixed automatio
 | 0020 `ai_settings`, `ai_usage` | ❌ pending |
 | 0021 `event_briefs` | ❌ pending |
 | 0022 `sponsor_scores` | Local only |
+| 0023 `follow_up_rules`, `follow_up_claims` | Local only |
 
 ---
 

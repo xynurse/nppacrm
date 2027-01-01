@@ -1,12 +1,22 @@
+import {
+  FollowUps,
+  type FollowUpParams,
+} from "@/components/playbooks/follow-ups";
 import { requireSession } from "@/lib/auth";
 import { listActiveEvents } from "@/lib/db/queries/events";
 import { PlaybooksPanel } from "@/components/playbooks/playbooks-panel";
 
-export default async function PlaybooksPage() {
+export default async function PlaybooksPage({
+  searchParams,
+}: {
+  searchParams: Promise<FollowUpParams>;
+}) {
   const session = await requireSession();
   const events = await listActiveEvents();
   const activeEvent =
-    events.find((e) => e.id === session.user.activeEventId) ?? events[0] ?? null;
+    events.find((e) => e.id === session.user.activeEventId) ??
+    events[0] ??
+    null;
 
   if (!activeEvent) {
     return (
@@ -29,6 +39,13 @@ export default async function PlaybooksPage() {
           Apply a sequenced set of follow-up tasks to a prospect.
         </p>
       </div>
+      {session.user.role === "admin" && (
+        <FollowUps
+          eventId={activeEvent.id}
+          name={activeEvent.name}
+          params={await searchParams}
+        />
+      )}
       <PlaybooksPanel />
     </div>
   );

@@ -70,7 +70,12 @@ export function CompaniesWorkspace({
         <Link
           className="text-sm font-medium text-brand-600 hover:underline"
           href={`/companies?${next}`}
-          scroll={false}
+          prefetch={false}
+          onNavigate={(event) => {
+            // Both layouts use the same rows. Avoid a server round trip.
+            event.preventDefault();
+            window.history.pushState(null, "", next.size ? `/companies?${next}` : "/companies");
+          }}
         >
           {gallery ? "Table view" : "Gallery view"}
         </Link>
