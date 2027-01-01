@@ -377,6 +377,7 @@ function DrawerContent({
               </div>
             )}
             <PlaybookMenu
+              eventId={row.eventId}
               eventCompanyId={row.id}
               onChanged={onDataChanged}
             />

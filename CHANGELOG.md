@@ -2,6 +2,12 @@
 
 ## Active build (committed to main)
 
+### Custom outreach playbooks (local)
+- Admins can create, edit and archive playbooks for each event, or copy a built-in template. Migration 0024 stores the custom definitions.
+- Select a company by name and preview dates in the event timezone. Each run creates up to 20 tasks for the signed-in user. Editing a template leaves existing tasks alone.
+- The company drawer lists custom playbooks alongside the built-ins. The 24-hour repeat check uses the playbook ID so a rename cannot bypass it.
+- Undo keeps completed tasks and limits removal to open playbook tasks created by the current user for that prospect.
+
 ### Follow-up automation (local)
 - Admins can preview eligible companies in Playbooks, run once, or enable a daily check per event. Choose 7, 14 or 30 calendar days since last contact. A later next action takes precedence.
 - Tasks inherit priority and active ownership, with an event-local due date of today. Closed prospects, deferred or bounced companies, open tasks, ended events and missing dates are excluded.

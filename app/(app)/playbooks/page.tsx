@@ -3,7 +3,12 @@ import {
   type FollowUpParams,
 } from "@/components/playbooks/follow-ups";
 import { requireSession } from "@/lib/auth";
-import { listActiveEvents } from "@/lib/db/queries/events";
+import {
+  playbookEvent,
+  playbookCompanies,
+  eventPlaybooks,
+} from "@/lib/db/queries/playbooks";
+import { todayInTimeZone } from "@/lib/dates";
 import { PlaybooksPanel } from "@/components/playbooks/playbooks-panel";
 
 export default async function PlaybooksPage({
@@ -12,12 +17,7 @@ export default async function PlaybooksPage({
   searchParams: Promise<FollowUpParams>;
 }) {
   const session = await requireSession();
-  const events = await listActiveEvents();
-  const activeEvent =
-    events.find((e) => e.id === session.user.activeEventId) ??
-    events[0] ??
-    null;
-
+  const activeEvent = await playbookEvent(session.user.activeEventId);
   if (!activeEvent) {
     return (
       <div className="space-y-2">
@@ -29,6 +29,10 @@ export default async function PlaybooksPage({
     );
   }
 
+  const [companies, custom] = await Promise.all([
+    playbookCompanies(activeEvent.id),
+    eventPlaybooks(activeEvent.id),
+  ]);
   return (
     <div className="space-y-4">
       <div>
@@ -46,7 +50,14 @@ export default async function PlaybooksPage({
           params={await searchParams}
         />
       )}
-      <PlaybooksPanel />
+      <PlaybooksPanel
+        key={activeEvent.id}
+        eventId={activeEvent.id}
+        today={todayInTimeZone(activeEvent.timezone)}
+        companies={companies}
+        custom={custom}
+        admin={session.user.role === "admin"}
+      />
     </div>
   );
 }

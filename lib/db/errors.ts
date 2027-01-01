@@ -22,3 +22,7 @@ export function isUndefinedTableError(err: unknown): boolean {
 export function isUndefinedColumnError(err: unknown): boolean {
   return pgErrorCode(err) === "42703";
 }
+
+export function isUniqueViolation(err: unknown): boolean {
+  return pgErrorCode(err) === "23505";
+}

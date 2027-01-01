@@ -3,18 +3,25 @@
 import { ListChecks } from "lucide-react";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
-import { runPlaybook, undoPlaybook } from "@/lib/actions/playbooks";
-import { PLAYBOOKS } from "@/lib/playbooks";
+import {
+  drawerPlaybooks,
+  runPlaybook,
+  undoPlaybook,
+} from "@/lib/actions/playbooks";
+import { PLAYBOOKS, type Playbook } from "@/lib/playbooks";
 
 type LastRun = { name: string; taskIds: string[] };
 
 export function PlaybookMenu({
+  eventId,
   eventCompanyId,
   onChanged,
 }: {
+  eventId: string;
   eventCompanyId: string;
   onChanged: () => void;
 }) {
+  const [custom, setCustom] = useState<Playbook[]>([]);
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState<string | null>(null);
@@ -30,11 +37,28 @@ export function PlaybookMenu({
   useEffect(() => {
     if (!open) return;
     function onDown(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+      if (ref.current && !ref.current.contains(e.target as Node))
+        setOpen(false);
     }
     window.addEventListener("mousedown", onDown);
     return () => window.removeEventListener("mousedown", onDown);
   }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    setCustom([]);
+    drawerPlaybooks(eventId)
+      .then((books) => {
+        if (active) setCustom(books);
+      })
+      .catch(() => {
+        if (active) setMessage("Could not load custom playbooks.");
+      });
+    return () => {
+      active = false;
+    };
+  }, [eventId, open]);
 
   const run = (playbookId: string) => {
     setOpen(false);
@@ -47,7 +71,9 @@ export function PlaybookMenu({
         return;
       }
       setLastRun({ name: res.data.playbookName, taskIds: res.data.taskIds });
-      setMessage(`Added ${res.data.taskIds.length} tasks from “${res.data.playbookName}”.`);
+      setMessage(
+        `Added ${res.data.taskIds.length} tasks from “${res.data.playbookName}”.`,
+      );
       onChanged();
     });
   };
@@ -80,9 +106,9 @@ export function PlaybookMenu({
       {open ? (
         <div
           role="menu"
-          className="absolute right-0 top-full z-50 mt-1 w-72 rounded-md border border-zinc-200 bg-white p-1 shadow-lg"
+          className="absolute right-0 top-full z-50 mt-1 max-h-72 overflow-auto w-72 rounded-md border border-zinc-200 bg-white p-1 shadow-lg"
         >
-          {PLAYBOOKS.map((p) => (
+          {[...PLAYBOOKS, ...custom].map((p) => (
             <button
               key={p.id}
               type="button"
@@ -90,7 +116,9 @@ export function PlaybookMenu({
               onClick={() => run(p.id)}
               className="block w-full rounded px-3 py-2 text-left hover:bg-zinc-100"
             >
-              <span className="block text-sm font-medium text-zinc-900">{p.name}</span>
+              <span className="block text-sm font-medium text-zinc-900">
+                {p.name}
+              </span>
               <span className="block text-xs text-zinc-500">
                 {p.steps.length} tasks · {p.description}
               </span>
@@ -100,7 +128,10 @@ export function PlaybookMenu({
       ) : null}
 
       {message ? (
-        <p className="flex items-center gap-2 text-[11px] text-zinc-500" role="status">
+        <p
+          className="flex items-center gap-2 text-[11px] text-zinc-500"
+          role="status"
+        >
           {message}
           {lastRun ? (
             <button
