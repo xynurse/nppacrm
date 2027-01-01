@@ -2,6 +2,11 @@
 
 ## Active build (committed to main)
 
+### Sponsor research and company views (local)
+- Admin → Sponsor research ranks reviewed scores for the active event. Migration 0022 adds one scorecard per event company. Manual scoring needs no AI credentials.
+- AI scoring and Contact Finder use the approved event brief and separate metered model settings. Contact Finder searches public sources by role and checks quoted names and titles against the returned snippets. Admins review each suggestion. Source URLs and quotes are recorded in the audit log on approval.
+- Companies → Gallery view preserves filters and opens the same company drawer. Calendar → Next actions and Interactions show event-local dates with links to companies.
+
 ### Sponsor brief, brief-led Discovery, two-way outreach copy _(2026-12-30)_
 - **Sponsor brief** on the Event page. "Analyze event" drafts it from the prospectus, goals and tiers; an admin edits and approves it. Only the approved version is used elsewhere, and replaced versions stay in the audit log. Migration **0021** (`event_briefs`) is **not applied to prod yet**.
 - **Discovery** runs the approved brief's searches and respects its exclusions. It no longer repeats companies it already suggested, including dismissed ones, and drops source links that weren't in the search results.

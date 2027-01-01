@@ -10,14 +10,14 @@
 
 ---
 
-## Current git HEAD
+## Previous baseline
 `main` = "chunk: sponsor brief, brief-led Discovery, two-way outreach copy" (parent `d0762e1` AI settings).
 Repo: `xynurse/nppacrm` · Prod: `nppacrm.vercel.app` (auto-deploys `main`) · Neon: `young-cell-40419191`.
 
 ---
 
 ## In progress
-No uncommitted work. AI plan: `docs/ai-sponsor-research-plan.md` (steps 2–4 built, step 1 waiting on the user, steps 5–6 not started).
+Sponsor research, gallery and activity calendars implemented locally. AI plan steps 2–6 built. Live quality and cost validation remains pending.
 
 ---
 
@@ -59,10 +59,10 @@ Work one chunk per session. Prefer browser verify on a machine with login before
 3. Rotate Neon owner password → update `DATABASE_URL` / `DATABASE_URL_UNPOOLED` in Vercel + `.env.local`.
 
 ### 1. Prove the AI on prod
-Apply 0019–0021, upload the prospectus, test a model, analyze the event, approve the brief, run Discovery once and Research on one company. Check quality and cost on Admin → AI settings.
+Apply 0019–0022, upload the prospectus, test a model, analyze the event, approve the brief, run Discovery once and Research on one company. Check quality and cost on Admin → AI settings.
 
 ### 2. Heat map, then Contact Finder
-Steps 5 and 6 of `docs/ai-sponsor-research-plan.md`. Start after step 1 shows the research is good.
+After validating the approved brief, compare suggested ratings to known sponsors and verify contact matches against the linked public sources.
 
 ### 3. Email inbox go-live
 Apply 0019, connect Gmail, confirm the first sync. Possible follow-ups: ignore a whole thread, match by company domain, show thread grouping.
@@ -84,6 +84,7 @@ Proposal view tracking · fulfillment handoff · intake forms · fixed automatio
 | 0019 `email_connections`, `inbox_emails` | ❌ pending (checked 2026-12-30) |
 | 0020 `ai_settings`, `ai_usage` | ❌ pending |
 | 0021 `event_briefs` | ❌ pending |
+| 0022 `sponsor_scores` | Local only |
 
 ---
 

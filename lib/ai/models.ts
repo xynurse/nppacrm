@@ -5,6 +5,8 @@
  */
 
 export const AI_FEATURES = [
+  { key: "heat_map", label: "Heat map", hint: "Suggests evidence-based sponsor scores" },
+  { key: "contact_finder", label: "Contact Finder", hint: "Identifies contacts in public search results" },
   {
     key: "brief",
     label: "Sponsor brief",

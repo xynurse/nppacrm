@@ -43,6 +43,7 @@ export const mainNav: NavItem[] = [
 ];
 
 export const adminNav: NavItem[] = [
+  { href: "/admin/research", label: "Sponsor research", Icon: BarChart3 },
   { href: "/admin/inbox", label: "Email inbox", Icon: Inbox },
   { href: "/admin/events", label: "Events", Icon: Settings },
   { href: "/admin/duplicates", label: "Duplicates", Icon: GitMerge },

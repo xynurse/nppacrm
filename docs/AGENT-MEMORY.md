@@ -40,10 +40,10 @@ Stack: Next 15 · Neon · Drizzle · Auth.js · Tailwind/shadcn · TanStack Tabl
 
 **Also:** Email helpers + export (#14) · forecast/fulfillment/dupes (#11) · mobile (#10) · rollover (#9) · light Attio (#8).
 
-**Prod DB:** **0000–0018 applied** (0018 on 2026-12-25). **0019–0021 pending.** Next: 0022. Neon `nppacrm` = `young-cell-40419191`.
+**Prod DB:** **0000–0018 applied** (0018 on 2026-12-25). **0019–0021 pending.** 0022 sponsor scores local only. Next: 0023. Neon `nppacrm` = `young-cell-40419191`.
 
 ## Deferred / not built
-- gallery · Pusher presence · sequences as DB objects · Stripe / e-sign / time tracking / Gantt.
+- Pusher presence · sequences as DB objects · Stripe / e-sign / time tracking / Gantt.
 - Cloud Agent has **no `SEED_ADMIN_*`** — cannot signed-in browser smoke against prod.
 
 ## High-traffic paths
