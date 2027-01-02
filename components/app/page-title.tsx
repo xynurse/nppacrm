@@ -11,6 +11,7 @@ const TITLES: { match: (path: string) => boolean; title: string }[] = [
   { match: (p) => p.startsWith("/calendar"), title: "Calendar" },
   { match: (p) => p.startsWith("/playbooks"), title: "Playbooks" },
   { match: (p) => p.startsWith("/pipeline"), title: "Pipeline" },
+  { match: (p) => p.startsWith("/proposals"), title: "Proposals" },
   { match: (p) => p.startsWith("/fulfillment"), title: "Fulfillment" },
   { match: (p) => p.startsWith("/reports"), title: "Reports" },
   { match: (p) => p.startsWith("/admin/users"), title: "Users" },

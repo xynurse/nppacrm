@@ -3,6 +3,8 @@ import { z } from "zod";
 
 export const env = createEnv({
   server: {
+    RESEND_API_KEY: z.string().optional(),
+    OUTREACH_FROM: z.email().optional().catch(undefined),
     DATABASE_URL: z.url(),
     DATABASE_URL_UNPOOLED: z.url().optional(),
     AUTH_SECRET: z.string().min(32),
@@ -37,6 +39,8 @@ export const env = createEnv({
   },
   client: {},
   runtimeEnv: {
+    RESEND_API_KEY: process.env.RESEND_API_KEY,
+    OUTREACH_FROM: process.env.OUTREACH_FROM,
     DATABASE_URL: process.env.DATABASE_URL,
     DATABASE_URL_UNPOOLED: process.env.DATABASE_URL_UNPOOLED,
     AUTH_SECRET: process.env.AUTH_SECRET,

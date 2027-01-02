@@ -19,6 +19,8 @@ test("admin can inspect a company scorecard without running AI", async ({
 test("gallery cards open company details", async ({ page }) => {
   await login(page);
   await page.goto("/companies");
+  // Wait for the toolbar to settle before clicking its right-aligned link.
+  await page.evaluate(async () => { await document.fonts.ready; });
   await page.getByRole("link", { name: "Gallery view" }).click();
   await expect(page).toHaveURL(/layout=gallery/);
   await page.getByRole("link", { name: "Table view" }).click();

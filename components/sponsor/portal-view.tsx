@@ -51,7 +51,7 @@ function formatBytes(n: number): string {
   return `${(n / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-export function SponsorPortalViewPanel({ data }: { data: SponsorPortalView }) {
+export function SponsorPortalViewPanel({ data,children }: { data: SponsorPortalView;children?:React.ReactNode }) {
   const dates = formatEventDates(data.eventStartDate, data.eventEndDate);
 
   return (
@@ -119,6 +119,7 @@ export function SponsorPortalViewPanel({ data }: { data: SponsorPortalView }) {
             </dd>
           </div>
         </dl>
+        {children}
       </section>
 
       <section className="space-y-3">

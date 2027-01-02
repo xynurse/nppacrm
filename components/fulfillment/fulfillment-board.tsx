@@ -49,6 +49,7 @@ export function FulfillmentBoard({ rows }: { rows: FulfillmentRow[] }) {
         value: next,
       });
       if (!res.ok) {
+        setLocal(rows);
         alert(res.error);
         router.refresh();
         return;
@@ -73,9 +74,10 @@ export function FulfillmentBoard({ rows }: { rows: FulfillmentRow[] }) {
         value: trimmed,
       });
       if (!res.ok) {
+        setLocal(rows);
         alert(res.error);
         router.refresh();
-      }
+      } else { router.refresh(); }
     });
   };
 
@@ -173,6 +175,8 @@ export function FulfillmentBoard({ rows }: { rows: FulfillmentRow[] }) {
                 <td className="px-3 py-2">
                   <Input
                     className="h-8 w-20"
+                    key={r.boothNumber ?? ""}
+                    aria-label={`Booth for ${r.companyName}`}
                     defaultValue={r.boothNumber ?? ""}
                     disabled={pending}
                     onBlur={(e) => {
@@ -185,6 +189,8 @@ export function FulfillmentBoard({ rows }: { rows: FulfillmentRow[] }) {
                 <td className="px-3 py-2">
                   <Input
                     className="h-8 min-w-[8rem]"
+                    key={r.repNames ?? ""}
+                    aria-label={`Representatives for ${r.companyName}`}
                     defaultValue={r.repNames ?? ""}
                     disabled={pending}
                     onBlur={(e) => {

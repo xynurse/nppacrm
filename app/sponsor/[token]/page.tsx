@@ -1,5 +1,10 @@
+import { RepForm } from "@/components/sponsor/rep-form";
+import { hasRequest } from "@/lib/db/queries/representatives";
 import { after } from "next/server";
-import { SponsorPortalEmpty, SponsorPortalViewPanel } from "@/components/sponsor/portal-view";
+import {
+  SponsorPortalEmpty,
+  SponsorPortalViewPanel,
+} from "@/components/sponsor/portal-view";
 import {
   getSponsorPortalByToken,
   touchPortalLinkAccess,
@@ -36,5 +41,14 @@ export default async function SponsorPortalPage({ params }: Props) {
   // Best-effort access stamp. `after` keeps the function alive until it lands.
   after(() => touchPortalLinkAccess(data.linkId).catch(() => undefined));
 
-  return <SponsorPortalViewPanel data={data} />;
+  const pending = await hasRequest(data.linkId);
+  return (
+    <SponsorPortalViewPanel data={data}>
+      {pending === null ? null : pending ? (
+        <p className="mt-3 text-sm">Representative update pending review.</p>
+      ) : (
+        <RepForm token={parsed.data.token} current={data.repNames} />
+      )}
+    </SponsorPortalViewPanel>
+  );
 }

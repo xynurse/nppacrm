@@ -40,7 +40,7 @@ Stack: Next 15 · Neon · Drizzle · Auth.js · Tailwind/shadcn · TanStack Tabl
 
 **Also:** Email helpers + export (#14) · forecast/fulfillment/dupes (#11) · mobile (#10) · rollover (#9) · light Attio (#8).
 
-**Prod DB:** **0000–0018 applied** (0018 on 2026-12-25). **0019–0021 pending.** 0022 sponsor scores, 0023 follow-ups and 0024 custom playbooks local only. Next: 0025. Neon `nppacrm` = `young-cell-40419191`.
+**Prod DB:** **0000–0018 applied** (0018 on 2026-12-25). **0019–0021 pending.** 0022 sponsor scores, 0023 follow-ups and 0024 custom playbooks local only. Local migrations 0025–0027 add proposal tracking, outbound receipts and sponsor representative requests. Next migration is 0028. Neon `nppacrm` = `young-cell-40419191`.
 
 ## Deferred / not built
 - Pusher presence · Stripe / e-sign / time tracking / Gantt.

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { ExternalLink, FileSignature } from "lucide-react";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
@@ -87,6 +88,7 @@ export function ProposalDialog({
           <FileSignature className="mr-1.5 h-3.5 w-3.5" />
           {buttonLabel}
         </Button>
+        <Link className="text-xs text-brand-600 hover:underline" href={`/proposals?company=${eventCompanyId}`}>Track proposal</Link>
         {alreadySent && existingProposalSentAt ? (
           <div className="flex items-center gap-1 text-[10px] text-slate-500 dark:text-slate-400">
             <span>

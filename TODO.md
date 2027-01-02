@@ -3,11 +3,14 @@
 Living roadmap. See `docs/SESSION-STATE.md` for the authoritative current
 state including in-progress work and known bugs.
 
-Latest on main: sponsor self-service link (PR #27), Gmail inbox, Vitest (2026-12-25), AI settings and sponsor brief (2026-12-30). **Prod DB: 0000–0018 applied; 0019–0024 pending.** Next migration: 0025.
+Latest on main: sponsor self-service link (PR #27), Gmail inbox, Vitest (2026-12-25), AI settings and sponsor brief (2026-12-30). **Prod DB: 0000–0018 applied; 0019–0027 pending.** Next migration: 0028.
 
-**Considerations (Bonsai — not scheduled):** proposal view tracking · fulfillment board handoff · intake forms · fixed automations · meeting→CRM. See AGENT-MEMORY.
+**Considerations (Bonsai — not scheduled):** additional intake forms · fixed automations · meeting→CRM. See AGENT-MEMORY.
 
 ## Open (ordered)
+
+- [x] Tracked proposal links, expiry, revocation and first-click notification (local)
+- [x] Fulfillment due queue and sponsor representative change requests with admin review (local)
 
 - [x] Prod migration **0017** (event profile) — applied 2026-11-24
 - [x] Prod agents tables (**0009**) — applied 2026-11-24
@@ -17,7 +20,7 @@ Latest on main: sponsor self-service link (PR #27), Gmail inbox, Vitest (2026-12
 - [ ] **(user, manual)** Rotate Neon owner password → update Vercel `DATABASE_URL*`
 - [ ] **(user)** Browser spot-check: Generate portal link on confirmed sponsor → open `/sponsor/[token]`
 - [x] Inbound email (NPB-6) — Gmail sync + review inbox, code shipped 2026-12-25
-- [ ] Prod migrations **0019** (email inbox), **0020** (AI settings), **0021** (sponsor brief), **0022** (sponsor scores), **0023** (follow-ups), **0024** (custom playbooks)
+- [ ] Prod migrations **0019** (email inbox), **0020** (AI settings), **0021** (sponsor brief), **0022** (sponsor scores), **0023** (follow-ups), **0024** (custom playbooks), **0025** (proposal links), **0026** (outbound receipts), **0027** (representative requests)
 - [x] AI settings, sponsor brief, brief-led Discovery, two-way outreach copy — shipped 2026-12-30
 - [ ] **(user)** Upload the prospectus, then prove the AI on prod (plan step 1)
 - [x] Heat map (step 5) — Admin → Sponsor research, migration 0022
@@ -97,7 +100,7 @@ Latest on main: sponsor self-service link (PR #27), Gmail inbox, Vitest (2026-12
 - [x] `42703` guards so the deploy→migrate gap degrades to plain text instead of 500ing
   - [x] **Migration 0011 applied + verified** (2026-08-09) — already live in prod & logged in drizzle; `db:migrate` is a no-op. Serializer round-trip re-checked (12/12 pass).
 - [ ] _(follow-up)_ Visually verify the editor once a login is available — never rendered in a browser this session.
-- [ ] _(follow-up)_ No unit-test runner in the repo, so the serializer round-trip checks live only in a scratchpad script. Worth adding vitest (needs dep approval) and committing them — `plainTextToDoc`/`docToPlainText` must stay exact inverses.
+- [x] Serializer round-trip tests in `tests/unit/tiptap-serialize.test.ts`
 
 ### Chunk 15b — slash commands + `@` mentions — SHIPPED 2026-08-09 (`9bf136e`)
 - [x] `/` slash-command menu in the editor (existing StarterKit blocks; start-of-paragraph guard)
@@ -351,7 +354,8 @@ Listed in approximate decreasing-leverage order.
 
 From the original spec's "v2 (later)" list, never chunked:
 
-- [ ] Email send + IMAP sync (Resend)
+- [x] Reviewed outbound email via Resend from Proposals (local)
+- [ ] IMAP sync
 - [ ] Google Calendar sync
 - [x] Opt-in follow-up reminders for due next actions and overdue contact (Playbooks)
 - [ ] General workflow automations (when X happens, do Y)

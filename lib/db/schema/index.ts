@@ -25,3 +25,6 @@ export * from "./event-briefs";
 export * from "./sponsor-scores";
 export * from "./follow-ups";
 export * from "./playbooks";
+export * from "./proposal-links";
+export * from "./outbound-receipts";
+export * from "./representative-requests";

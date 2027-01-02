@@ -2,6 +2,12 @@
 
 ## Active build (committed to main)
 
+### Proposal tracking and sponsor handoff (local)
+
+- Admins can generate, replace and revoke private HTTPS proposal links under /proposals. Copy the link before leaving. The database stores its hash. Expiry includes the final day in the event time zone. A landing page visit does not count. Open proposal records a click and the first click triggers an owner notification. Direct document links bypass tracking and remain subject to the document host's permissions.
+- Compose email uses saved company contacts. Optional direct sending requires RESEND_API_KEY and OUTREACH_FROM with a verified sender. Test locally with a simulated provider. If a receipt is uncertain, check provider records before retrying. Provider acceptance logs email activity. Mark proposal sent separately to update the pipeline and schedule the seven-day follow-up.
+- Fulfillment lists sponsor deliverables by deadline and accepts admin decisions on representative updates submitted from the sponsor portal. One pending request is allowed per link. Stale reviews require a refresh.
+
 ### Custom outreach playbooks (local)
 - Admins can create, edit and archive playbooks for each event, or copy a built-in template. Migration 0024 stores the custom definitions.
 - Select a company by name and preview dates in the event timezone. Each run creates up to 20 tasks for the signed-in user. Editing a template leaves existing tasks alone.

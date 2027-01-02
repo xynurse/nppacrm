@@ -3,6 +3,7 @@
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import {isRealCalendarDate} from "@/lib/dates";
 import { requireSession } from "@/lib/auth";
 import { recordAudit } from "@/lib/audit";
 import { instantiateBenefitsForEventCompany } from "@/lib/benefits/instantiate";
@@ -49,6 +50,7 @@ export async function instantiateBenefits(
   });
 
   revalidatePath("/companies");
+  revalidatePath("/fulfillment");
   return { ok: true, created: result.created, skipped: result.skipped };
 }
 
@@ -103,12 +105,13 @@ export async function updateBenefitStatus(
   });
 
   revalidatePath("/companies");
+  revalidatePath("/fulfillment");
   return { ok: true };
 }
 
 const updateDueSchema = z.object({
   id: z.uuid(),
-  dueAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/u).nullable(),
+  dueAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/u).refine(isRealCalendarDate).nullable(),
 });
 
 export async function updateBenefitDueAt(raw: unknown): Promise<ActionResult> {
@@ -137,6 +140,7 @@ export async function updateBenefitDueAt(raw: unknown): Promise<ActionResult> {
   });
 
   revalidatePath("/companies");
+  revalidatePath("/fulfillment");
   return { ok: true };
 }
 
@@ -170,6 +174,7 @@ export async function updateBenefitNote(raw: unknown): Promise<ActionResult> {
   });
 
   revalidatePath("/companies");
+  revalidatePath("/fulfillment");
   return { ok: true };
 }
 
@@ -204,6 +209,7 @@ export async function deleteBenefit(raw: unknown): Promise<ActionResult> {
   });
 
   revalidatePath("/companies");
+  revalidatePath("/fulfillment");
   return { ok: true };
 }
 
@@ -244,6 +250,7 @@ export async function syncBenefitsFromTier(
 
   // Also surface invalid: if every benefit is already in place, that's fine.
   revalidatePath("/companies");
+  revalidatePath("/fulfillment");
   return { ok: true, created: result.created, skipped: result.skipped };
 }
 

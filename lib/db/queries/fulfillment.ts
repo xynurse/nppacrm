@@ -1,7 +1,9 @@
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
+  companyBenefits,
   companies,
+  users,
   eventCompanies,
   sponsorshipTiers,
 } from "@/lib/db/schema";
@@ -54,4 +56,37 @@ export async function listConfirmedForFulfillment(
       ),
     )
     .orderBy(asc(companies.name));
+}
+
+export async function fulfillmentBenefits(eventId: string) {
+  return db
+    .select({
+      id: companyBenefits.id,
+      companyId: eventCompanies.id,
+      name: companies.name,
+      owner: users.name,
+      label: companyBenefits.label,
+      status: companyBenefits.status,
+      due: companyBenefits.dueAt,
+    })
+    .from(companyBenefits)
+    .innerJoin(
+      eventCompanies,
+      eq(companyBenefits.eventCompanyId, eventCompanies.id),
+    )
+    .innerJoin(companies, eq(companies.id, eventCompanies.companyId))
+    .leftJoin(users, eq(users.id, eventCompanies.ownerId))
+    .where(
+      and(
+        eq(eventCompanies.eventId, eventId),
+        eq(eventCompanies.status, "confirmed"),
+        isNull(companies.deletedAt),
+        isNull(eventCompanies.deletedAt),
+      ),
+    )
+    .orderBy(
+      asc(companyBenefits.dueAt),
+      asc(companies.name),
+      asc(companyBenefits.label),
+    );
 }

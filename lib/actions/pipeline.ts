@@ -6,7 +6,7 @@ import { z } from "zod";
 import { requireSession } from "@/lib/auth";
 import { auditInsert, auditRows, recordAudit } from "@/lib/audit";
 import { instantiateBenefitsForEventCompany } from "@/lib/benefits/instantiate";
-import { addCalendarDays, todayInTimeZone } from "@/lib/dates";
+import { addCalendarDays, todayInTimeZone, isRealCalendarDate } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { runAtomic } from "@/lib/db/batch";
 import {
@@ -163,6 +163,7 @@ const proposalSchema = z.object({
   proposalValidUntil: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/u, "Use YYYY-MM-DD format")
+    .refine(isRealCalendarDate, "Use a real calendar date")
     .nullable()
     .optional(),
 });
@@ -264,6 +265,7 @@ export async function markProposalSent(
   revalidatePath("/companies");
   revalidatePath("/pipeline");
   revalidatePath("/tasks");
+  revalidatePath("/proposals");
   if (!moved.ok) return moved;
   return { ok: true, followUpTaskId };
 }

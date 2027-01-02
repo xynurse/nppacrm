@@ -17,6 +17,12 @@ Repo: `xynurse/nppacrm` · Prod: `nppacrm.vercel.app` (auto-deploys `main`) · N
 ---
 
 ## In progress
+### Proposal tracking and sponsor handoff (local)
+
+- Admins can generate, replace and revoke private HTTPS proposal links under /proposals. Copy the link before leaving. The database stores its hash. Expiry includes the final day in the event time zone. A landing page visit does not count. Open proposal records a click and the first click triggers an owner notification. Direct document links bypass tracking and remain subject to the document host's permissions.
+- Compose email uses saved company contacts. Optional direct sending requires RESEND_API_KEY and OUTREACH_FROM with a verified sender. Test locally with a simulated provider. If a receipt is uncertain, check provider records before retrying. Provider acceptance logs email activity. Mark proposal sent separately to update the pipeline and schedule the seven-day follow-up.
+- Fulfillment lists sponsor deliverables by deadline and accepts admin decisions on representative updates submitted from the sponsor portal. One pending request is allowed per link. Stale reviews require a refresh.
+
 Custom playbooks are per event. Admins manage templates and signed-in users can run them. Built-ins work before migration 0024.
 Playbooks has an admin-only follow-up preview, manual run and per-event daily schedule. Off by default. Daily runs use the authenticated cron endpoint at 13:00 UTC. No outbound email.
 Sponsor research, gallery and activity calendars implemented locally. AI plan steps 2–6 built. Live quality and cost validation remains pending.
@@ -61,7 +67,7 @@ Work one chunk per session. Prefer browser verify on a machine with login before
 3. Rotate Neon owner password → update `DATABASE_URL` / `DATABASE_URL_UNPOOLED` in Vercel + `.env.local`.
 
 ### 1. Prove the AI on prod
-Apply 0019–0024, upload the prospectus, test a model, analyze the event, approve the brief, run Discovery once and Research on one company. Check quality and cost on Admin → AI settings.
+Apply 0019–0027, upload the prospectus, test a model, analyze the event, approve the brief, run Discovery once and Research on one company. Check quality and cost on Admin → AI settings.
 
 ### 2. Heat map, then Contact Finder
 After validating the approved brief, compare suggested ratings to known sponsors and verify contact matches against the linked public sources.
@@ -89,6 +95,9 @@ Proposal view tracking · fulfillment handoff · intake forms · fixed automatio
 | 0022 `sponsor_scores` | Local only |
 | 0023 `follow_up_rules`, `follow_up_claims` | Local only |
 | 0024 `outreach_playbooks` | Local only |
+| 0025 `proposal_links` | Local only |
+| 0026 `outbound_receipts` | Local only |
+| 0027 `representative_requests` | Local only |
 
 ---
 
